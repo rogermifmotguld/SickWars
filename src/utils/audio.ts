@@ -84,6 +84,9 @@ export function playSoftRippleTone(enabled = true): void {
 }
 
 export function setAmbientForestSound(active: boolean, volume: number): void {
+  if (!active && !rainGain && !rainNode) {
+    return;
+  }
   const ctx = getAudioContext();
   if (!ctx) return;
 
@@ -95,6 +98,7 @@ export function setAmbientForestSound(active: boolean, volume: number): void {
       rainGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
       const nodeToStop = rainNode;
       rainNode = null;
+      rainGain = null;
       window.setTimeout(() => {
         try {
           nodeToStop?.stop();
@@ -154,6 +158,29 @@ export function setAmbientForestSound(active: boolean, volume: number): void {
   rainGain = gain;
 }
 
+let cachedSwedishVoice: SpeechSynthesisVoice | null = null;
+
+function findSwedishVoice(): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  if (cachedSwedishVoice) return cachedSwedishVoice;
+  const voices = window.speechSynthesis.getVoices();
+  const sv = voices.find((v) => v.lang.toLowerCase().startsWith('sv'));
+  if (sv) cachedSwedishVoice = sv;
+  return sv ?? null;
+}
+
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  findSwedishVoice();
+  try {
+    window.speechSynthesis.addEventListener('voiceschanged', () => {
+      cachedSwedishVoice = null;
+      findSwedishVoice();
+    });
+  } catch {
+    // ignore older browsers
+  }
+}
+
 export function stopSpeech(): void {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
@@ -172,8 +199,7 @@ export function speakSwedish(text: string, enabled = true, rate = 0.86): void {
     utterance.rate = rate;
     utterance.pitch = 1.02;
 
-    const voices = window.speechSynthesis.getVoices();
-    const swedishVoice = voices.find((v) => v.lang.toLowerCase().startsWith('sv'));
+    const swedishVoice = findSwedishVoice();
     if (swedishVoice) {
       utterance.voice = swedishVoice;
     }
