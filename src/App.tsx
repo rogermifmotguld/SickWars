@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { HomeRoom } from './components/HomeRoom';
+import { Home } from 'lucide-react';
+import { DragonHouseHome } from './components/DragonHouseHome';
 import { CountingRoom } from './components/CountingRoom';
 import { LettersRoom } from './components/LettersRoom';
 import { FeelingsRoom } from './components/FeelingsRoom';
@@ -11,12 +12,12 @@ import { STICKER_COLLECTION } from './data/content';
 import { playSoftNote, setAmbientForestSound, speakSwedish, stopSpeech } from './utils/audio';
 
 const ROOM_GREETINGS: Record<RoomId, string> = {
-  home: 'Skogsgläntan. Välj ett rum i din egen takt.',
-  counting: 'Räkna med Bumo. Tryck lugnt på sakerna.',
-  letters: 'Bokstäver och ljud. Tryck på en bokstav för att lyssna.',
-  feelings: 'Känslor och vänner. Alla känslor får finnas.',
-  films: 'Skogsbiografen. Välj en rolig eller lugn film.',
-  calm: 'Stilla dammen. Ta en lugn paus och andas sakta.',
+  home: 'Välkommen till Bumos hus. Tryck på ett rum!',
+  counting: 'Räkna i köket med Bumo. Tryck lugnt på sakerna.',
+  letters: 'Bokstäver i sagohörnan. Tryck på en bokstav för att lyssna.',
+  feelings: 'Känslor i myshörnan. Alla känslor får finnas.',
+  films: 'Skogsbiografen. Välj en film, sjung och dansa med!',
+  calm: 'Andas och vila vid stilla dammen.',
   book: 'Min bok. Här finns alla dina naturmärken.',
 };
 
@@ -50,15 +51,6 @@ function loadFromStorage<T>(key: string, fallback: T): T {
     return fallback;
   }
 }
-
-const NAV_ITEMS: { id: RoomId; label: string }[] = [
-  { id: 'home', label: 'Gläntan' },
-  { id: 'films', label: 'Filmer' },
-  { id: 'counting', label: 'Räkna' },
-  { id: 'letters', label: 'Bokstäver' },
-  { id: 'feelings', label: 'Känslor' },
-  { id: 'calm', label: 'Andas' },
-];
 
 export function App() {
   const [room, setRoom] = useState<RoomId>('home');
@@ -148,44 +140,38 @@ export function App() {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: 'var(--canvas)' }}>
-      {/* Clean 3-zone Top Bar Contract */}
+      {/* Minimal house-first header (NO tab bar!) */}
       <header
         className="sticky top-0 z-30 border-b"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--line)' }}
       >
-        <div className="max-w-6xl mx-auto px-5 md:px-8 h-16 md:h-[72px] flex items-center justify-between gap-6">
-          {/* Zone 1: Single-line wordmark */}
-          <button
-            type="button"
-            onClick={() => handleSelectRoom('home')}
-            className="font-display text-2xl font-bold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
-            style={{ color: 'var(--teal)' }}
-          >
-            Skogsgläntan
-          </button>
+        <div className="max-w-6xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-4">
+          {room === 'home' ? (
+            <button
+              type="button"
+              onClick={() => handleSelectRoom('home')}
+              className="font-display text-2xl font-bold tracking-tight whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2"
+              style={{ color: 'var(--teal)' }}
+            >
+              <Home className="w-5 h-5" />
+              <span>Bumos hus</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => handleSelectRoom('home')}
+              className="px-4 py-2 rounded-xl border text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2"
+              style={{
+                backgroundColor: 'var(--surface-soft)',
+                borderColor: 'var(--line)',
+                color: 'var(--ink)',
+              }}
+            >
+              <Home className="w-4 h-4" />
+              <span>Tillbaka till huset</span>
+            </button>
+          )}
 
-          {/* Zone 2: 5 concise single-line nav links */}
-          <nav aria-label="Rum" className="hidden md:flex items-center gap-6 text-[15px] font-semibold">
-            {NAV_ITEMS.map((item) => {
-              const active = room === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleSelectRoom(item.id)}
-                  className="py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  style={{
-                    borderColor: active ? 'var(--teal)' : 'transparent',
-                    color: active ? 'var(--teal)' : 'var(--ink-muted)',
-                  }}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Zone 3: 1 primary action */}
           <button
             type="button"
             onClick={() => handleSelectRoom('book')}
@@ -198,37 +184,12 @@ export function App() {
             Min bok ({progress.stickers.length})
           </button>
         </div>
-
-        {/* Mobile room strip — compact, single horizontal scroll if narrow */}
-        <nav
-          aria-label="Rum mobil"
-          className="md:hidden border-t px-4 py-2 flex items-center gap-4 overflow-x-auto text-sm font-semibold"
-          style={{ borderColor: 'var(--line)' }}
-        >
-          {NAV_ITEMS.map((item) => {
-            const active = room === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelectRoom(item.id)}
-                className="py-1 border-b-2 whitespace-nowrap shrink-0 cursor-pointer"
-                style={{
-                  borderColor: active ? 'var(--teal)' : 'transparent',
-                  color: active ? 'var(--teal)' : 'var(--ink-muted)',
-                }}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
       </header>
 
       {/* Main Content Stage */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-5 md:px-8 py-8 md:py-10">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-8 py-5 md:py-7">
         {room === 'home' && (
-          <HomeRoom
+          <DragonHouseHome
             onSelectRoom={handleSelectRoom}
             settings={settings}
             onChangeSettings={handleChangeSettings}

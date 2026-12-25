@@ -205,6 +205,181 @@ export function playSceneFoley(kind: SceneFoleyKind, enabled = true): void {
   }
 }
 
+// Gentle warm musical instruments for interactive song & dance films
+export function playDrumBeat(enabled = true): void {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(145, now);
+  osc.frequency.exponentialRampToValueAtTime(62, now + 0.18);
+  filter.type = 'lowpass';
+  filter.frequency.value = 340;
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.14, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.3);
+}
+
+export function playStompSound(enabled = true): void {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(110, now);
+  osc.frequency.exponentialRampToValueAtTime(48, now + 0.16);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.12, now + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.25);
+}
+
+export function playClapSound(enabled = true): void {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const len = Math.floor(ctx.sampleRate * 0.09);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = 1150;
+  filter.Q.value = 1.6;
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.09, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  src.start(now);
+}
+
+export function playMaracaShake(enabled = true): void {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [0, 0.09].forEach((delay, idx) => {
+    const len = Math.floor(ctx.sampleRate * 0.07);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = idx === 0 ? 3200 : 3800;
+    filter.Q.value = 2.4;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.035, now + delay);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + 0.07);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now + delay);
+  });
+}
+
+export function playXylophoneNote(index = 0, enabled = true): void {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+  const freq = scale[Math.abs(index) % scale.length];
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const overtone = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, now);
+  overtone.type = 'triangle';
+  overtone.frequency.setValueAtTime(freq * 2, now);
+
+  const overGain = ctx.createGain();
+  overGain.gain.setValueAtTime(0.015, now);
+  overGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.085, now + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+
+  osc.connect(gain);
+  overtone.connect(overGain);
+  overGain.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(now);
+  overtone.start(now);
+  osc.stop(now + 0.76);
+  overtone.stop(now + 0.3);
+}
+
+// Gentle cheerful looping nursery melody for Song & Dance mode
+let singAlongTimer: number | null = null;
+let singAlongStep = 0;
+
+const SING_MELODIES: Record<string, { tempoMs: number; notes: number[] }> = {
+  band: { tempoMs: 420, notes: [0, 2, 4, 2, 3, 5, 4, 2, 0, 0, 3, 4, 5, 4, 2, 0] },
+  clap: { tempoMs: 400, notes: [0, 0, 2, 4, 5, 4, 2, 0, 1, 3, 4, 3, 2, 1, 0, 2] },
+  rainbowsong: { tempoMs: 480, notes: [0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1, 2, 4, 5, 0] },
+  freeze: { tempoMs: 390, notes: [2, 4, 5, 4, 2, 0, 2, 3, 4, 2, 5, 5, 4, 2, 1, 0] },
+  dance: { tempoMs: 420, notes: [0, 2, 4, 5, 4, 2, 3, 1, 0, 2, 4, 5, 6, 5, 4, 2] },
+  default: { tempoMs: 450, notes: [0, 2, 3, 4, 2, 0, 3, 4, 5, 3, 2, 1, 0, 2, 4, 2] },
+};
+
+export function stopSingAlongLoop(): void {
+  if (singAlongTimer !== null) {
+    window.clearInterval(singAlongTimer);
+    singAlongTimer = null;
+  }
+}
+
+export function startSingAlongLoop(songKey: string, enabled = true): void {
+  stopSingAlongLoop();
+  if (!enabled || typeof window === 'undefined') return;
+  const melody = SING_MELODIES[songKey] || SING_MELODIES.default;
+  singAlongStep = 0;
+
+  const playStep = () => {
+    const step = singAlongStep++;
+    const noteIdx = melody.notes[step % melody.notes.length];
+    playXylophoneNote(noteIdx, true);
+    if (step % 4 === 0) {
+      playDrumBeat(true);
+    } else if (step % 2 === 1) {
+      playMaracaShake(true);
+    }
+  };
+
+  playStep();
+  singAlongTimer = window.setInterval(playStep, melody.tempoMs);
+}
+
 export function setAmbientForestSound(active: boolean, volume: number): void {
   if (!active && !rainGain && !rainNode) {
     return;

@@ -12,9 +12,13 @@ export type FilmId =
   | 'fox'
   | 'weather'
   | 'dance'
-  | 'moon';
+  | 'moon'
+  | 'band'
+  | 'clap'
+  | 'rainbowsong'
+  | 'freeze';
 
-export type FilmCategory = 'alla' | 'tokigt' | 'larorikt' | 'lugnt';
+export type FilmCategory = 'alla' | 'sang' | 'tokigt' | 'larorikt' | 'lugnt';
 
 export interface FilmScene {
   index: number; // 1..4
