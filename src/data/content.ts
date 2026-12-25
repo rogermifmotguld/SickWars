@@ -167,4 +167,7 @@ export const STICKER_COLLECTION: StickerItem[] = [
   { id: 'calm-1', title: 'Vattendroppe', roomLabel: 'Andas', kind: 'drop' },
   { id: 'calm-2', title: 'Mjukt moln', roomLabel: 'Andas', kind: 'cloud' },
   { id: 'calm-3', title: 'Lugn måne', roomLabel: 'Andas', kind: 'moon' },
+  { id: 'film-1', title: 'Biorulle', roomLabel: 'Filmer', kind: 'film' },
+  { id: 'film-2', title: 'Guldstjärna', roomLabel: 'Filmer', kind: 'star' },
+  { id: 'film-3', title: 'Skogssol', roomLabel: 'Filmer', kind: 'sun' },
 ];

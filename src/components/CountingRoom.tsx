@@ -3,7 +3,14 @@ import { Volume2, RotateCcw, ArrowRight, Check } from 'lucide-react';
 import { CountingItemType, SensorySettings } from '../types';
 import { SWEDISH_NUMBERS } from '../data/content';
 import { CountingGlyph, StickerGlyph } from './StoryIcons';
-import { playGentleTap, playSoftChord, playSoftNote, speakSwedish } from '../utils/audio';
+import {
+  playGentleTap,
+  playNumberVoice,
+  playSoftChord,
+  playSoftNote,
+  playVoiceClip,
+  speakSwedish,
+} from '../utils/audio';
 
 interface CountingRoomProps {
   settings: SensorySettings;
@@ -73,7 +80,7 @@ export function CountingRoom({ settings, onCompleteSet, onBackHome }: CountingRo
     setFeedback({ kind: 'idle', text: '' });
     setNudgedOption(null);
     if (announce) {
-      playSoftNote(nextIdx % 6, settings.soundEnabled, 0.08);
+      playSoftNote(nextIdx % 6, settings.soundEnabled, 0.06);
       const prompt =
         nextMode === 'tap'
           ? `Tryck på varje ${nextMeta.singular} för att räkna tillsammans.`
@@ -90,36 +97,30 @@ export function CountingRoom({ settings, onCompleteSet, onBackHome }: CountingRo
   const handleTapItem = (idx: number) => {
     if (countedIndices.includes(idx)) {
       const order = countedIndices.indexOf(idx) + 1;
-      playSoftNote(order - 1, settings.soundEnabled, 0.065);
-      speakSwedish(SWEDISH_NUMBERS[order] || String(order), settings.voiceEnabled, 0.78);
+      playSoftNote(order - 1, settings.soundEnabled, 0.055);
+      playNumberVoice(order, settings.voiceEnabled, SWEDISH_NUMBERS[order] || String(order));
       return;
     }
     const next = [...countedIndices, idx];
     setCountedIndices(next);
     const numWord = SWEDISH_NUMBERS[next.length] || String(next.length);
-    playSoftNote(next.length - 1, settings.soundEnabled, 0.085);
-    if (next.length === roundData.target) {
-      speakSwedish(`${numWord}! Hur många ${meta.plural} räknade vi?`, settings.voiceEnabled, 0.78);
-    } else {
-      speakSwedish(numWord, settings.voiceEnabled, 0.78);
-    }
+    playSoftNote(next.length - 1, settings.soundEnabled, 0.065);
+    playNumberVoice(next.length, settings.voiceEnabled, numWord);
   };
 
   const handlePickOption = (value: number) => {
     if (feedback.kind === 'success') return;
     if (value === roundData.target) {
       playSoftChord(settings.soundEnabled);
-      const word = SWEDISH_NUMBERS[value];
       setFeedback({
         kind: 'success',
         text: `Helt rätt! Det är ${value} ${meta.plural}.`,
       });
-      speakSwedish(`Helt rätt! ${word} ${meta.plural}.`, settings.voiceEnabled);
+      playVoiceClip('praise_right', settings.voiceEnabled, `Helt rätt! ${SWEDISH_NUMBERS[value]} ${meta.plural}.`);
     } else {
       playGentleTap(settings.soundEnabled);
       setNudgedOption(value);
       window.setTimeout(() => setNudgedOption(null), 320);
-      const word = SWEDISH_NUMBERS[value] || String(value);
       setFeedback({
         kind: 'hint',
         text:
@@ -127,12 +128,7 @@ export function CountingRoom({ settings, onCompleteSet, onBackHome }: CountingRo
             ? 'Det finns lite fler. Räkna lugnt en gång till.'
             : 'Det är lite färre än så. Räkna lugnt en gång till.',
       });
-      speakSwedish(
-        `Det var ${word}. ${
-          value < roundData.target ? 'Det finns lite fler.' : 'Det är lite färre.'
-        } Vi provar igen i lugn takt.`,
-        settings.voiceEnabled
-      );
+      playVoiceClip('try_again', settings.voiceEnabled, 'Försök en gång till, vi provar i lugn takt.');
     }
   };
 
@@ -141,7 +137,7 @@ export function CountingRoom({ settings, onCompleteSet, onBackHome }: CountingRo
       setFinishedSet(true);
       onCompleteSet();
       playSoftChord(settings.soundEnabled);
-      speakSwedish('Bra jobbat! Du har samlat ett fint naturmärke i din bok.', settings.voiceEnabled);
+      playVoiceClip('praise_done', settings.voiceEnabled, 'Bra jobbat! Du har samlat ett fint naturmärke i din bok.');
     } else {
       startNextRound(roundIndex + 1, maxNum, true, mode);
     }

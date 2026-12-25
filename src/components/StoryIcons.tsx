@@ -214,6 +214,12 @@ export function StickerGlyph({ kind, size = 48 }: { kind: StickerItem['kind']; s
           <path d="M14 52L42 20" stroke="#4F6F64" strokeWidth="2.5" strokeLinecap="round" />
         </>
       )}
+      {kind === 'film' && (
+        <>
+          <rect x="10" y="16" width="44" height="32" rx="6" fill="#2C6E63" stroke="#1F4D45" strokeWidth="2" />
+          <polygon points="27,24 27,40 41,32" fill="#FFFDF8" />
+        </>
+      )}
     </svg>
   );
 }

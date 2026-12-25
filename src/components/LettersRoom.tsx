@@ -3,7 +3,14 @@ import { Volume2, ArrowRight, RotateCcw, Check } from 'lucide-react';
 import { LetterItem, SensorySettings } from '../types';
 import { SWEDISH_ALPHABET } from '../data/content';
 import { StickerGlyph } from './StoryIcons';
-import { playGentleTap, playSoftChord, playSoftNote, speakSwedish } from '../utils/audio';
+import {
+  playGentleTap,
+  playLetterVoice,
+  playSoftChord,
+  playSoftNote,
+  playVoiceClip,
+  speakSwedish,
+} from '../utils/audio';
 
 interface LettersRoomProps {
   settings: SensorySettings;
@@ -37,11 +44,15 @@ export function LettersRoom({ settings, onCompleteSet, onBackHome }: LettersRoom
     text: '',
   });
   const [nudgedLetter, setNudgedLetter] = useState<string | null>(null);
+  const [voiceWarning, setVoiceWarning] = useState(false);
 
   const handleSelectLetter = (item: LetterItem, index: number) => {
     setSelected(item);
-    playSoftNote(index % 8, settings.soundEnabled, 0.08);
-    speakSwedish(`${item.soundCue}. ${item.sentence}`, settings.voiceEnabled);
+    setVoiceWarning(false);
+    playSoftNote(index % 8, settings.soundEnabled, 0.06);
+    playLetterVoice(item.letter, settings.voiceEnabled, `${item.soundCue}.`, () => {
+      setVoiceWarning(true);
+    });
   };
 
   const resetGame = (announce = true) => {
@@ -52,8 +63,8 @@ export function LettersRoom({ settings, onCompleteSet, onBackHome }: LettersRoom
     setFeedback({ kind: 'idle', text: '' });
     setNudgedLetter(null);
     if (announce) {
-      playSoftNote(2, settings.soundEnabled, 0.08);
-      speakSwedish(`Hitta bokstaven ${nextRound.target.soundCue}.`, settings.voiceEnabled);
+      playSoftNote(2, settings.soundEnabled, 0.06);
+      playLetterVoice(nextRound.target.letter, settings.voiceEnabled, `Hitta bokstaven ${nextRound.target.soundCue}.`);
     }
   };
 
@@ -65,7 +76,7 @@ export function LettersRoom({ settings, onCompleteSet, onBackHome }: LettersRoom
         kind: 'success',
         text: `Ja! ${item.letter} som i ${item.word.toLowerCase()}.`,
       });
-      speakSwedish(`Ja! ${item.soundCue}.`, settings.voiceEnabled);
+      playLetterVoice(item.letter, settings.voiceEnabled, `Ja! ${item.soundCue}.`);
     } else {
       playGentleTap(settings.soundEnabled);
       setNudgedLetter(item.letter);
@@ -74,7 +85,7 @@ export function LettersRoom({ settings, onCompleteSet, onBackHome }: LettersRoom
         kind: 'hint',
         text: `Det där är ${item.letter} (${item.word}). Vi letar efter ${round.target.letter}.`,
       });
-      speakSwedish(`Det där är ${item.letter}. Vi letar efter ${round.target.soundCue}.`, settings.voiceEnabled);
+      playVoiceClip('try_again', settings.voiceEnabled, `Det där är ${item.letter}. Vi letar efter ${round.target.soundCue}.`);
     }
   };
 
@@ -83,15 +94,15 @@ export function LettersRoom({ settings, onCompleteSet, onBackHome }: LettersRoom
       setFinishedSet(true);
       onCompleteSet();
       playSoftChord(settings.soundEnabled);
-      speakSwedish('Bra jobbat! Ett nytt björklöv finns nu i din bok.', settings.voiceEnabled);
+      playVoiceClip('praise_done', settings.voiceEnabled, 'Bra jobbat! Ett nytt björklöv finns nu i din bok.');
     } else {
       const nextRound = buildLetterRound(round.target.letter);
       setRoundIndex(roundIndex + 1);
       setRound(nextRound);
       setFeedback({ kind: 'idle', text: '' });
       setNudgedLetter(null);
-      playSoftNote((roundIndex + 1) % 6, settings.soundEnabled, 0.08);
-      speakSwedish(`Hitta bokstaven ${nextRound.target.soundCue}.`, settings.voiceEnabled);
+      playSoftNote((roundIndex + 1) % 6, settings.soundEnabled, 0.06);
+      playLetterVoice(nextRound.target.letter, settings.voiceEnabled, `Hitta bokstaven ${nextRound.target.soundCue}.`);
     }
   };
 
@@ -170,13 +181,25 @@ export function LettersRoom({ settings, onCompleteSet, onBackHome }: LettersRoom
 
             <button
               type="button"
-              onClick={() => speakSwedish(`${selected.soundCue}. ${selected.sentence}`, settings.voiceEnabled)}
+              onClick={() => {
+                playSoftNote(selected.letter.charCodeAt(0) % 8, settings.soundEnabled, 0.06);
+                setVoiceWarning(false);
+                playLetterVoice(selected.letter, settings.voiceEnabled, `${selected.soundCue}.`, () => {
+                  setVoiceWarning(true);
+                });
+              }}
               className="px-6 py-3 rounded-2xl text-base font-semibold text-[#fffcf6] flex items-center gap-2 cursor-pointer whitespace-nowrap"
               style={{ backgroundColor: 'var(--teal)' }}
             >
               <Volume2 className="w-4 h-4" />
               <span>Hör bokstaven</span>
             </button>
+
+            {voiceWarning && (
+              <p className="text-xs max-w-xs" style={{ color: 'var(--ink-muted)' }}>
+                Kunde inte spela upp ljudet just nu. Kontrollera att mediavolymen är uppe och att Röstläsning är på.
+              </p>
+            )}
           </section>
 
           {/* Spacious alphabet grid */}
@@ -273,7 +296,13 @@ export function LettersRoom({ settings, onCompleteSet, onBackHome }: LettersRoom
 
                 <button
                   type="button"
-                  onClick={() => speakSwedish(`Hitta bokstaven ${round.target.soundCue}.`, settings.voiceEnabled)}
+                  onClick={() =>
+                    playLetterVoice(
+                      round.target.letter,
+                      settings.voiceEnabled,
+                      `Hitta bokstaven ${round.target.soundCue}.`
+                    )
+                  }
                   className="px-4 py-2 rounded-xl border text-sm font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap"
                   style={{ borderColor: 'var(--line)', color: 'var(--ink)' }}
                 >

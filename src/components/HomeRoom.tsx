@@ -7,7 +7,9 @@ import roomFeelingsImg from '../assets/images/room_feelings_1798178600919.jpg';
 import roomCalmImg from '../assets/images/room_calm_1798178600435.jpg';
 import { ProgressState, RoomId, SensorySettings } from '../types';
 import { SensoryBar } from './SensoryBar';
-import { playSoftNote, speakSwedish } from '../utils/audio';
+import { FilmStageArt } from './FilmStageArt';
+import { STICKER_COLLECTION } from '../data/content';
+import { playSoftNote, playVoiceClip } from '../utils/audio';
 
 interface HomeRoomProps {
   onSelectRoom: (room: RoomId) => void;
@@ -102,10 +104,11 @@ function StoryImage({ src, alt, fallbackLabel }: { src: string; alt: string; fal
 
 export function HomeRoom({ onSelectRoom, settings, onChangeSettings, progress }: HomeRoomProps) {
   const greetChild = () => {
-    playSoftNote(2, settings.soundEnabled, 0.1);
-    speakSwedish(
-      'Hej kompis! Välkommen till Skogsgläntan. Ingen stress här. Välj det rum du känner för just nu.',
-      settings.voiceEnabled
+    playSoftNote(2, settings.soundEnabled, 0.06);
+    playVoiceClip(
+      'greet_home',
+      settings.voiceEnabled,
+      'Hej kompis! Välkommen till Skogsgläntan.'
     );
   };
 
@@ -120,7 +123,7 @@ export function HomeRoom({ onSelectRoom, settings, onChangeSettings, progress }:
           <div className="flex items-center gap-3 text-sm" style={{ color: 'var(--ink-muted)' }}>
             <span>Skogsgläntan</span>
             <span aria-hidden="true">·</span>
-            <span className="tabular-nums">{progress.stickers.length} av 12 märken</span>
+            <span className="tabular-nums">{progress.stickers.length} av {STICKER_COLLECTION.length} märken</span>
           </div>
 
           <h1
@@ -223,6 +226,42 @@ export function HomeRoom({ onSelectRoom, settings, onChangeSettings, progress }:
             </button>
           ))}
         </div>
+      </section>
+
+      {/* Featured Bolibompa-style Storybook Cinema Banner */}
+      <section aria-labelledby="films-banner-heading">
+        <button
+          type="button"
+          onClick={() => onSelectRoom('films')}
+          className="group w-full text-left rounded-3xl border overflow-hidden grid grid-cols-1 md:grid-cols-12 items-stretch cursor-pointer transition-transform duration-150 hover:-translate-y-0.5"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--line)' }}
+        >
+          <div className="md:col-span-5 aspect-[16/9] md:aspect-auto w-full overflow-hidden">
+            <FilmStageArt filmId="pancake" sceneIndex={3} reduceMotion={true} isThumbnail={true} />
+          </div>
+          <div className="md:col-span-7 p-6 md:p-8 flex flex-col justify-center gap-3">
+            <div className="text-xs font-semibold" style={{ color: 'var(--ink-muted)' }}>
+              Skogsbiografen · 8 korta filmer med svensk röst
+            </div>
+            <h2
+              id="films-banner-heading"
+              className="text-2xl md:text-3xl font-bold leading-snug"
+              style={{ color: 'var(--ink)' }}
+            >
+              Roliga, tokiga och lärorika filmer
+            </h2>
+            <p className="text-base leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+              Titta på Bumos försvunna strumpa, Ivars flygande pannkakor, Gretas blåbärsbubblor och fler lugna sagofilmer.
+            </p>
+            <div
+              className="pt-2 flex items-center gap-2 text-base font-semibold"
+              style={{ color: 'var(--teal)' }}
+            >
+              <span>Öppna Skogsbiografen</span>
+              <ArrowRight className="w-5 h-5 transition-transform duration-150 group-hover:translate-x-1" />
+            </div>
+          </div>
+        </button>
       </section>
 
       {/* Sensory Preferences Bar */}

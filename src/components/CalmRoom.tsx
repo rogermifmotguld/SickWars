@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Play, Pause, CloudRain, RotateCcw } from 'lucide-react';
 import roomCalmImg from '../assets/images/room_calm_1798178600435.jpg';
 import { SensorySettings } from '../types';
-import { playSoftChord, playSoftRippleTone, speakSwedish } from '../utils/audio';
+import { playSoftChord, playSoftRippleTone, playVoiceClip, speakSwedish } from '../utils/audio';
 
 interface CalmRoomProps {
   settings: SensorySettings;
@@ -29,6 +29,12 @@ const PHASE_LABEL: Record<Phase, string> = {
   in: 'Andas in lugnt genom näsan',
   hold: 'Håll kvar mjukt en liten stund',
   out: 'Andas ut sakta genom munnen',
+};
+
+const PHASE_CLIP: Record<Phase, string> = {
+  in: 'breath_in',
+  hold: 'breath_hold',
+  out: 'breath_out',
 };
 
 const NEXT_PHASE: Record<Phase, Phase> = {
@@ -60,7 +66,7 @@ export function CalmRoom({ settings, onChangeSettings, onCompleteBreathSet }: Ca
     if (!breathingActive) return;
 
     phaseStartRef.current = Date.now();
-    speakSwedish(PHASE_LABEL[phase], voiceRef.current, 0.74);
+    playVoiceClip(PHASE_CLIP[phase], voiceRef.current, PHASE_LABEL[phase]);
 
     const interval = window.setInterval(() => {
       const elapsed = Date.now() - phaseStartRef.current;
@@ -102,7 +108,7 @@ export function CalmRoom({ settings, onChangeSettings, onCompleteBreathSet }: Ca
   const handleToggleBreath = () => {
     if (breathingActive) {
       setBreathingActive(false);
-      speakSwedish('Vi pausar en stund.', settings.voiceEnabled, 0.76);
+      speakSwedish('Vi pausar en stund.', settings.voiceEnabled, 0.78);
     } else {
       setPhase('in');
       setPhaseProgress(0);
@@ -115,10 +121,8 @@ export function CalmRoom({ settings, onChangeSettings, onCompleteBreathSet }: Ca
     setPhase('in');
     setPhaseProgress(0);
     setCompletedBreaths(0);
-    speakSwedish('Vi börjar om i lugn takt.', settings.voiceEnabled, 0.76);
+    speakSwedish('Vi börjar om i lugn takt.', settings.voiceEnabled, 0.78);
   };
-
-  const POND_WHISPERS = ['Lugnt och stilla.', 'Mjuka ringar.', 'Skönt.', 'Andas sakta.'];
 
   const handlePondTap = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -132,8 +136,8 @@ export function CalmRoom({ settings, onChangeSettings, onCompleteBreathSet }: Ca
     ]);
     playSoftRippleTone(settings.soundEnabled);
     if (!breathingActive && pondTapCountRef.current % 3 === 1) {
-      const phrase = POND_WHISPERS[Math.floor(pondTapCountRef.current / 3) % POND_WHISPERS.length];
-      speakSwedish(phrase, settings.voiceEnabled, 0.74);
+      const clip = pondTapCountRef.current % 6 === 1 ? 'pond_calm' : 'pond_soft';
+      playVoiceClip(clip, settings.voiceEnabled, 'Lugnt och stilla.');
     }
   };
 

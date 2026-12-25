@@ -3,7 +3,14 @@ import { Volume2, ArrowRight, RotateCcw, Check } from 'lucide-react';
 import { EmotionId, EmotionItem, SensorySettings } from '../types';
 import { EMOTIONS, EMOTION_SCENARIOS } from '../data/content';
 import { EmotionFace, StickerGlyph } from './StoryIcons';
-import { playGentleTap, playSoftChord, playSoftNote, speakSwedish } from '../utils/audio';
+import {
+  playEmotionVoice,
+  playGentleTap,
+  playSoftChord,
+  playSoftNote,
+  playVoiceClip,
+  speakSwedish,
+} from '../utils/audio';
 
 interface FeelingsRoomProps {
   settings: SensorySettings;
@@ -29,8 +36,8 @@ export function FeelingsRoom({ settings, onCompleteSet, onBackHome }: FeelingsRo
 
   const handleSelectEmotion = (emotion: EmotionItem, idx: number) => {
     setSelected(emotion);
-    playSoftNote(idx, settings.soundEnabled, 0.08);
-    speakSwedish(`${emotion.label}. ${emotion.bodyCue} ${emotion.calmTip}`, settings.voiceEnabled);
+    playSoftNote(idx, settings.soundEnabled, 0.06);
+    playEmotionVoice(emotion.id, settings.voiceEnabled, `${emotion.label}. ${emotion.bodyCue}`);
   };
 
   const resetStories = (announce = true) => {
@@ -40,7 +47,7 @@ export function FeelingsRoom({ settings, onCompleteSet, onBackHome }: FeelingsRo
     setFeedback({ kind: 'idle', text: '' });
     setNudgedId(null);
     if (announce) {
-      playSoftNote(2, settings.soundEnabled, 0.08);
+      playSoftNote(2, settings.soundEnabled, 0.06);
       speakSwedish(`${first.story} ${first.question}`, settings.voiceEnabled);
     }
   };
@@ -50,7 +57,7 @@ export function FeelingsRoom({ settings, onCompleteSet, onBackHome }: FeelingsRo
     if (id === activeScenario.answer) {
       playSoftChord(settings.soundEnabled);
       setFeedback({ kind: 'success', text: activeScenario.explanation });
-      speakSwedish(activeScenario.explanation, settings.voiceEnabled);
+      playEmotionVoice(id, settings.voiceEnabled, activeScenario.explanation);
     } else {
       playGentleTap(settings.soundEnabled);
       setNudgedId(id);
@@ -60,7 +67,7 @@ export function FeelingsRoom({ settings, onCompleteSet, onBackHome }: FeelingsRo
         kind: 'hint',
         text: `Bra gissat på ${picked?.label.toLowerCase()}. Prova att känna efter en gång till.`,
       });
-      speakSwedish(`Det där är ${picked?.label}. Prova att känna efter en gång till.`, settings.voiceEnabled);
+      playVoiceClip('try_again', settings.voiceEnabled, `Det där är ${picked?.label}. Prova att känna efter en gång till.`);
     }
   };
 
@@ -69,14 +76,14 @@ export function FeelingsRoom({ settings, onCompleteSet, onBackHome }: FeelingsRo
       setFinishedSet(true);
       onCompleteSet();
       playSoftChord(settings.soundEnabled);
-      speakSwedish('Så fint att du tänkte efter. Ett varmt hjärta finns nu i din bok.', settings.voiceEnabled);
+      playVoiceClip('praise_done', settings.voiceEnabled, 'Så fint att du tänkte efter. Ett varmt hjärta finns nu i din bok.');
     } else {
       const nextIdx = scenarioIdx + 1;
       const nextScenario = EMOTION_SCENARIOS[nextIdx % EMOTION_SCENARIOS.length];
       setScenarioIdx(nextIdx);
       setFeedback({ kind: 'idle', text: '' });
       setNudgedId(null);
-      playSoftNote(nextIdx % 6, settings.soundEnabled, 0.08);
+      playSoftNote(nextIdx % 6, settings.soundEnabled, 0.06);
       speakSwedish(`${nextScenario.story} ${nextScenario.question}`, settings.voiceEnabled);
     }
   };

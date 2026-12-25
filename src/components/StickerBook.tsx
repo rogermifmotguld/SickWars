@@ -33,8 +33,9 @@ export function StickerBook({ progress, settings, onResetProgress, onSelectRoom 
       </div>
 
       {/* Summary strip */}
-      <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <section className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
         {[
+          { label: 'Sedda filmer', value: progress.filmsWatched || 0, room: 'films' as RoomId },
           { label: 'Räkna-rundor', value: progress.countingRounds, room: 'counting' as RoomId },
           { label: 'Bokstavs-rundor', value: progress.letterRounds, room: 'letters' as RoomId },
           { label: 'Känslo-rundor', value: progress.feelingRounds, room: 'feelings' as RoomId },

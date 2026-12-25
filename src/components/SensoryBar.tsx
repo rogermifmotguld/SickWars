@@ -1,7 +1,7 @@
 import React from 'react';
 import { Volume2, VolumeX, MessageSquare, Eye, CloudRain, Sparkles } from 'lucide-react';
 import { SensorySettings } from '../types';
-import { playSoftNote, speakSwedish, stopSpeech } from '../utils/audio';
+import { playSoftNote, playVoiceClip, speakSwedish, stopSpeech } from '../utils/audio';
 
 interface SensoryBarProps {
   settings: SensorySettings;
@@ -70,9 +70,9 @@ export function SensoryBar({ settings, onChange }: SensoryBarProps) {
             () => {
               const next = !settings.voiceEnabled;
               onChange({ voiceEnabled: next });
-              playSoftNote(3, settings.soundEnabled, 0.08);
+              playSoftNote(3, settings.soundEnabled, 0.06);
               if (next) {
-                speakSwedish('Röstläsning är nu på. Jag pratar lugnt med dig.', true);
+                playVoiceClip('voice_on', true, 'Röstläsning är nu på.');
               } else {
                 stopSpeech();
               }

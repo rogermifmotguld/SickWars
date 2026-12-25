@@ -1,5 +1,6 @@
-// Soft, slow Web Audio API synthesizer + calm Swedish voice read-aloud.
-// Uses lower warm pentatonic tones with slow fade-in and long gentle decay.
+// Soft, slow Web Audio API synthesizer + bundled calm Swedish MP3 voice clips.
+// Real MP3 files work reliably on Android / Samsung Internet, iOS Safari, and GitHub Pages
+// without depending on the device's built-in speechSynthesis engine.
 
 const PENTATONIC_HZ = [
   196.0, // G3
@@ -16,6 +17,12 @@ let audioCtx: AudioContext | null = null;
 let rainNode: AudioBufferSourceNode | null = null;
 let rainGain: GainNode | null = null;
 
+// Single shared audio element prevents overlapping voices on fast taps
+let activeVoiceAudio: HTMLAudioElement | null = null;
+let activeUtterance: SpeechSynthesisUtterance | null = null;
+let pendingSpeakTimer: number | null = null;
+let cachedSwedishVoice: SpeechSynthesisVoice | null = null;
+
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   if (!audioCtx) {
@@ -31,7 +38,15 @@ function getAudioContext(): AudioContext | null {
   return audioCtx;
 }
 
-export function playSoftNote(index = 0, enabled = true, volume = 0.085): void {
+export function letterAudioKey(letter: string): string {
+  const upper = letter.toUpperCase();
+  if (upper === 'Å') return 'letter_aa';
+  if (upper === 'Ä') return 'letter_ae';
+  if (upper === 'Ö') return 'letter_oe';
+  return `letter_${upper.toLowerCase()}`;
+}
+
+export function playSoftNote(index = 0, enabled = true, volume = 0.08): void {
   if (!enabled) return;
   const ctx = getAudioContext();
   if (!ctx) return;
@@ -49,7 +64,6 @@ export function playSoftNote(index = 0, enabled = true, volume = 0.085): void {
   filter.type = 'lowpass';
   filter.frequency.value = 900;
 
-  // Slow gentle attack and long peaceful fade-out
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.linearRampToValueAtTime(volume, now + 0.07);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.25);
@@ -93,7 +107,7 @@ export function playGentleTap(enabled = true): void {
 
 export function playSoftChord(enabled = true): void {
   if (!enabled) return;
-  const notes = [0, 2, 4, 5]; // Warm calm G3–C4–E4–G4 spread slowly
+  const notes = [0, 2, 4, 5];
   notes.forEach((n, i) => {
     window.setTimeout(() => playSoftNote(n, enabled, 0.065), i * 260);
   });
@@ -129,6 +143,66 @@ export function playSoftRippleTone(enabled = true): void {
 
   osc.start(now);
   osc.stop(now + 1.65);
+}
+
+export type SceneFoleyKind = 'hop' | 'plop' | 'whoosh' | 'splash' | 'chime' | 'puff';
+
+export function playSceneFoley(kind: SceneFoleyKind, enabled = true): void {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const playTone = (
+    startHz: number,
+    endHz: number,
+    dur: number,
+    peak = 0.055,
+    delay = 0,
+    cutoff = 850
+  ) => {
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(startHz, now + delay);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(40, endHz), now + delay + dur);
+
+    filter.type = 'lowpass';
+    filter.frequency.value = cutoff;
+
+    gain.gain.setValueAtTime(0.0001, now + delay);
+    gain.gain.linearRampToValueAtTime(peak, now + delay + Math.min(0.05, dur * 0.25));
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now + delay);
+    osc.stop(now + delay + dur + 0.04);
+  };
+
+  if (kind === 'hop') {
+    playTone(190, 340, 0.24, 0.05, 0, 900);
+    playTone(340, 220, 0.22, 0.04, 0.16, 760);
+  } else if (kind === 'plop') {
+    playTone(230, 520, 0.16, 0.048, 0, 1100);
+    playTone(280, 590, 0.15, 0.038, 0.24, 1100);
+  } else if (kind === 'whoosh') {
+    playTone(220, 440, 0.34, 0.045, 0, 700);
+    playTone(440, 210, 0.42, 0.04, 0.28, 650);
+  } else if (kind === 'splash') {
+    playTone(360, 160, 0.2, 0.045, 0, 900);
+    playTone(460, 220, 0.18, 0.035, 0.11, 980);
+    playTone(300, 150, 0.22, 0.03, 0.24, 800);
+  } else if (kind === 'puff') {
+    playTone(180, 270, 0.55, 0.032, 0, 520);
+  } else {
+    playTone(329.63, 392.0, 0.45, 0.042, 0, 900);
+    playTone(392.0, 523.25, 0.55, 0.036, 0.18, 950);
+  }
 }
 
 export function setAmbientForestSound(active: boolean, volume: number): void {
@@ -167,7 +241,6 @@ export function setAmbientForestSound(active: boolean, volume: number): void {
     return;
   }
 
-  // Gentle pink-ish noise buffer for calm forest breeze/rain
   const bufferSize = ctx.sampleRate * 3;
   const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
   const output = buffer.getChannelData(0);
@@ -206,15 +279,18 @@ export function setAmbientForestSound(active: boolean, volume: number): void {
   rainGain = gain;
 }
 
-let cachedSwedishVoice: SpeechSynthesisVoice | null = null;
-
 function findSwedishVoice(): SpeechSynthesisVoice | null {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
   if (cachedSwedishVoice) return cachedSwedishVoice;
   const voices = window.speechSynthesis.getVoices();
-  const sv = voices.find((v) => v.lang.toLowerCase().startsWith('sv'));
-  if (sv) cachedSwedishVoice = sv;
-  return sv ?? null;
+  if (!voices.length) return null;
+
+  const localSv = voices.find(
+    (v) => v.localService && v.lang.toLowerCase().startsWith('sv')
+  );
+  const anySv = voices.find((v) => v.lang.toLowerCase().startsWith('sv'));
+  cachedSwedishVoice = localSv || anySv || null;
+  return cachedSwedishVoice;
 }
 
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -229,37 +305,204 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   }
 }
 
+export function isSpeechSupported(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    'speechSynthesis' in window &&
+    typeof SpeechSynthesisUtterance !== 'undefined'
+  );
+}
+
 export function stopSpeech(): void {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  if (pendingSpeakTimer !== null) {
+    window.clearTimeout(pendingSpeakTimer);
+    pendingSpeakTimer = null;
+  }
+  if (activeVoiceAudio) {
+    try {
+      activeVoiceAudio.pause();
+      activeVoiceAudio.currentTime = 0;
+    } catch {
+      // ignore
+    }
+    activeVoiceAudio = null;
+  }
+  if (!isSpeechSupported()) return;
   try {
+    activeUtterance = null;
     window.speechSynthesis.cancel();
   } catch {
-    // ignore speech cancel errors
+    // ignore
   }
 }
 
-export function speakSwedish(text: string, enabled = true, rate = 0.78): void {
-  if (!enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  try {
-    const synth = window.speechSynthesis;
-    if (synth.paused) {
-      synth.resume();
-    }
-    synth.cancel();
+function runUtterance(
+  text: string,
+  rate: number,
+  useVoiceObject: boolean,
+  onError?: () => void
+): void {
+  const synth = window.speechSynthesis;
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'sv-SE';
+  utterance.rate = Math.max(0.75, Math.min(1.0, rate));
+  utterance.pitch = 1.0;
+  utterance.volume = 1.0;
 
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'sv-SE';
-    utterance.rate = rate;
-    utterance.pitch = 0.96;
-    utterance.volume = 0.92;
-
+  if (useVoiceObject) {
     const swedishVoice = findSwedishVoice();
     if (swedishVoice) {
       utterance.voice = swedishVoice;
     }
-
-    synth.speak(utterance);
-  } catch {
-    // ignore if browser blocks TTS
   }
+
+  utterance.onend = () => {
+    if (activeUtterance === utterance) {
+      activeUtterance = null;
+    }
+  };
+
+  utterance.onerror = (ev) => {
+    if (activeUtterance === utterance) {
+      activeUtterance = null;
+    }
+    if (ev.error === 'canceled' || ev.error === 'interrupted') {
+      return;
+    }
+    if (useVoiceObject) {
+      runUtterance(text, rate, false, onError);
+    } else if (onError) {
+      onError();
+    }
+  };
+
+  activeUtterance = utterance;
+
+  if (synth.paused) {
+    try {
+      synth.resume();
+    } catch {
+      // ignore
+    }
+  }
+
+  synth.speak(utterance);
+}
+
+export function speakSwedish(
+  text: string,
+  enabled = true,
+  rate = 0.82,
+  onError?: () => void
+): void {
+  if (!enabled || !text.trim()) return;
+  if (!isSpeechSupported()) {
+    onError?.();
+    return;
+  }
+
+  if (pendingSpeakTimer !== null) {
+    window.clearTimeout(pendingSpeakTimer);
+    pendingSpeakTimer = null;
+  }
+
+  try {
+    const synth = window.speechSynthesis;
+    if (synth.speaking || synth.pending) {
+      synth.cancel();
+      pendingSpeakTimer = window.setTimeout(() => {
+        pendingSpeakTimer = null;
+        try {
+          runUtterance(text, rate, true, onError);
+        } catch {
+          onError?.();
+        }
+      }, 65);
+    } else {
+      runUtterance(text, rate, true, onError);
+    }
+  } catch {
+    onError?.();
+  }
+}
+
+export function playVoiceClip(
+  clipKey: string,
+  enabled = true,
+  fallbackText?: string,
+  onError?: () => void,
+  onEnded?: () => void
+): void {
+  if (!enabled || typeof window === 'undefined') {
+    onEnded?.();
+    return;
+  }
+
+  // Stop any previously playing clip or speech so voices stay calm and single
+  stopSpeech();
+
+  try {
+    const audio = new Audio(`./audio/${clipKey}.mp3`);
+    audio.volume = 0.95;
+    audio.preload = 'auto';
+    activeVoiceAudio = audio;
+
+    audio.addEventListener('ended', () => {
+      if (activeVoiceAudio === audio) {
+        activeVoiceAudio = null;
+      }
+      onEnded?.();
+    });
+
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        if (activeVoiceAudio === audio) {
+          activeVoiceAudio = null;
+        }
+        if (fallbackText) {
+          speakSwedish(fallbackText, true, 0.82, onError);
+        } else {
+          onError?.();
+        }
+        onEnded?.();
+      });
+    }
+  } catch {
+    if (fallbackText) {
+      speakSwedish(fallbackText, true, 0.82, onError);
+    } else {
+      onError?.();
+    }
+    onEnded?.();
+  }
+}
+
+export function playLetterVoice(
+  letter: string,
+  enabled = true,
+  fallbackText?: string,
+  onError?: () => void
+): void {
+  playVoiceClip(letterAudioKey(letter), enabled, fallbackText, onError);
+}
+
+export function playNumberVoice(
+  num: number,
+  enabled = true,
+  fallbackText?: string
+): void {
+  if (num >= 1 && num <= 10) {
+    playVoiceClip(`num_${num}`, enabled, fallbackText);
+  } else if (fallbackText) {
+    speakSwedish(fallbackText, enabled, 0.82);
+  }
+}
+
+export function playEmotionVoice(
+  emotionId: string,
+  enabled = true,
+  fallbackText?: string
+): void {
+  playVoiceClip(`feel_${emotionId}`, enabled, fallbackText);
 }

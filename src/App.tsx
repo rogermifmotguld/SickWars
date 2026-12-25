@@ -3,6 +3,7 @@ import { HomeRoom } from './components/HomeRoom';
 import { CountingRoom } from './components/CountingRoom';
 import { LettersRoom } from './components/LettersRoom';
 import { FeelingsRoom } from './components/FeelingsRoom';
+import { FilmsRoom } from './components/FilmsRoom';
 import { CalmRoom } from './components/CalmRoom';
 import { StickerBook } from './components/StickerBook';
 import { ProgressState, RoomId, SensorySettings } from './types';
@@ -14,6 +15,7 @@ const ROOM_GREETINGS: Record<RoomId, string> = {
   counting: 'Räkna med Bumo. Tryck lugnt på sakerna.',
   letters: 'Bokstäver och ljud. Tryck på en bokstav för att lyssna.',
   feelings: 'Känslor och vänner. Alla känslor får finnas.',
+  films: 'Skogsbiografen. Välj en rolig eller lugn film.',
   calm: 'Stilla dammen. Ta en lugn paus och andas sakta.',
   book: 'Min bok. Här finns alla dina naturmärken.',
 };
@@ -36,6 +38,7 @@ const DEFAULT_PROGRESS: ProgressState = {
   letterRounds: 0,
   feelingRounds: 0,
   calmBreaths: 0,
+  filmsWatched: 0,
 };
 
 function loadFromStorage<T>(key: string, fallback: T): T {
@@ -50,6 +53,7 @@ function loadFromStorage<T>(key: string, fallback: T): T {
 
 const NAV_ITEMS: { id: RoomId; label: string }[] = [
   { id: 'home', label: 'Gläntan' },
+  { id: 'films', label: 'Filmer' },
   { id: 'counting', label: 'Räkna' },
   { id: 'letters', label: 'Bokstäver' },
   { id: 'feelings', label: 'Känslor' },
@@ -95,17 +99,21 @@ export function App() {
   }, [settings.ambientRain, settings.ambientVolume]);
 
   const handleSelectRoom = (next: RoomId) => {
-    stopSpeech();
     const noteIndex: Record<RoomId, number> = {
       home: 0,
       counting: 1,
       letters: 2,
       feelings: 3,
-      calm: 4,
-      book: 5,
+      films: 4,
+      calm: 5,
+      book: 6,
     };
     playSoftNote(noteIndex[next], settings.soundEnabled, 0.08);
-    speakSwedish(ROOM_GREETINGS[next], settings.voiceEnabled);
+    if (settings.voiceEnabled) {
+      speakSwedish(ROOM_GREETINGS[next], true);
+    } else {
+      stopSpeech();
+    }
     setRoom(next);
     window.scrollTo({ top: 0, behavior: settings.reduceMotion ? 'auto' : 'smooth' });
   };
@@ -127,6 +135,7 @@ export function App() {
         letterRounds: prefix === 'letter-' ? prev.letterRounds + 1 : prev.letterRounds,
         feelingRounds: prefix === 'feel-' ? prev.feelingRounds + 1 : prev.feelingRounds,
         calmBreaths: prefix === 'calm-' ? prev.calmBreaths + 1 : prev.calmBreaths,
+        filmsWatched: prefix === 'film-' ? (prev.filmsWatched || 0) + 1 : (prev.filmsWatched || 0),
       };
     });
   };
@@ -247,6 +256,14 @@ export function App() {
           <FeelingsRoom
             settings={settings}
             onCompleteSet={() => awardNextStickerForPrefix('feel-')}
+            onBackHome={() => handleSelectRoom('home')}
+          />
+        )}
+
+        {room === 'films' && (
+          <FilmsRoom
+            settings={settings}
+            onFilmFinished={() => awardNextStickerForPrefix('film-')}
             onBackHome={() => handleSelectRoom('home')}
           />
         )}
