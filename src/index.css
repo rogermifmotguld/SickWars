@@ -867,4 +867,34 @@ a:focus-visible {
   stroke-width: 5;
 }
 
+@keyframes door-enter {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-door-enter {
+  animation: door-enter 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.room-door-card {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.room-door-card:hover .room-door-leaf,
+.room-door-card:focus-visible .room-door-leaf {
+  transform: perspective(180px) rotateY(-24deg);
+}
+
+.room-door-leaf {
+  transform-origin: left center;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+
 

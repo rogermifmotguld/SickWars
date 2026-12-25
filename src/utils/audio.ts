@@ -205,6 +205,45 @@ export function playSceneFoley(kind: SceneFoleyKind, enabled = true): void {
   }
 }
 
+export function playDoorOpen(enabled = true): void {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  // Soft wooden knock / latch click
+  const knock = ctx.createOscillator();
+  const kGain = ctx.createGain();
+  knock.type = 'triangle';
+  knock.frequency.setValueAtTime(165, now);
+  knock.frequency.exponentialRampToValueAtTime(88, now + 0.08);
+  kGain.gain.setValueAtTime(0.0001, now);
+  kGain.gain.linearRampToValueAtTime(0.06, now + 0.01);
+  kGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+  knock.connect(kGain);
+  kGain.connect(ctx.destination);
+  knock.start(now);
+  knock.stop(now + 0.12);
+
+  // Gentle warm entering chime
+  const chime = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const cGain = ctx.createGain();
+  chime.type = 'sine';
+  chime.frequency.setValueAtTime(293.66, now + 0.06);
+  chime.frequency.exponentialRampToValueAtTime(392.0, now + 0.28);
+  filter.type = 'lowpass';
+  filter.frequency.value = 900;
+  cGain.gain.setValueAtTime(0.0001, now + 0.06);
+  cGain.gain.linearRampToValueAtTime(0.055, now + 0.11);
+  cGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+  chime.connect(filter);
+  filter.connect(cGain);
+  cGain.connect(ctx.destination);
+  chime.start(now + 0.06);
+  chime.stop(now + 0.6);
+}
+
 // Gentle warm musical instruments for interactive song & dance films
 export function playDrumBeat(enabled = true): void {
   if (!enabled) return;

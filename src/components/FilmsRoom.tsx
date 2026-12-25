@@ -328,38 +328,39 @@ export function FilmsRoom({ settings, onFilmFinished, onBackHome }: FilmsRoomPro
     const actionPads = getActionPads(activeFilm.id);
 
     return (
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="h-full flex flex-col gap-2">
+        <section
+          className="flex-1 flex flex-col rounded-2xl border overflow-hidden relative"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--line)' }}
+        >
+          {/* Floating compact back-to-films icon button */}
           <button
             type="button"
             onClick={handleCloseFilm}
-            className="px-4 py-2 rounded-xl border text-sm font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap"
-            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--line)', color: 'var(--ink)' }}
+            aria-label="Alla filmer"
+            className="absolute top-3 left-3 z-20 px-3 py-2 rounded-full border text-sm font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm"
+            style={{ backgroundColor: 'rgba(255, 252, 246, 0.88)', borderColor: 'var(--line)', color: 'var(--ink)' }}
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Alla filmer</span>
+            <span className="hidden sm:inline">Filmer</span>
           </button>
 
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-semibold tabular-nums" style={{ color: 'var(--teal)' }}>
-              Klick & bus: {tapCount}
-            </span>
-            <span className="text-sm" style={{ color: 'var(--ink-muted)' }}>
-              {activeFilm.categoryLabel}
-            </span>
-          </div>
-        </div>
+          {/* Click count badge floating top-right */}
+          {tapCount > 0 && (
+            <div
+              className="pointer-events-none absolute top-3 right-14 z-20 px-3 py-1.5 rounded-full text-xs font-bold tabular-nums shadow-sm"
+              style={{ backgroundColor: 'rgba(255, 252, 246, 0.88)', color: 'var(--teal)' }}
+            >
+              ★ {tapCount}
+            </div>
+          )}
 
-        <section
-          className="rounded-3xl border overflow-hidden"
-          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--line)' }}
-        >
-          {/* Interactive Cinema Stage */}
+          {/* Full-bleed Interactive Cinema Stage */}
           <div
             onClick={handleStageTap}
             role="button"
             tabIndex={0}
-            aria-label="Tryck på figurerna och sakerna i filmen för att leka och spela ljud"
+            aria-label="Tryck på figurerna i filmen"
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
@@ -367,13 +368,14 @@ export function FilmsRoom({ settings, onFilmFinished, onBackHome }: FilmsRoomPro
                 triggerVisualFeedback(320, 180, activeFilm.accentColor, singMode ? 'La la la!' : 'Hej!');
               }
             }}
-            className={`aspect-[16/9] max-h-[440px] w-full relative overflow-hidden cursor-pointer select-none ${
+            className={`flex-1 min-h-[240px] w-full relative overflow-hidden cursor-pointer select-none flex items-center justify-center ${
               !settings.reduceMotion && isBoinging ? 'anim-tap-boing' : ''
             }`}
+            style={{ backgroundColor: activeFilm.skyTop }}
           >
             <div
               key={`${activeFilm.id}-${currentScene.index}`}
-              className={`w-full h-full ${
+              className={`w-full h-full max-h-[calc(100dvh-235px)] flex items-center justify-center ${
                 settings.reduceMotion
                   ? ''
                   : sceneIdx % 2 === 0
@@ -393,32 +395,66 @@ export function FilmsRoom({ settings, onFilmFinished, onBackHome }: FilmsRoomPro
                 onHotspotClick={handleHotspot}
               />
             </div>
-
-            <div
-              className="pointer-events-none absolute bottom-3 left-3 px-3 py-1 rounded-full text-xs font-semibold backdrop-blur-sm"
-              style={{ backgroundColor: 'rgba(255, 252, 246, 0.85)', color: 'var(--ink)' }}
-            >
-              Tryck på figurerna i filmen!
-            </div>
           </div>
 
-          {/* Interactive Song & Dance Play Bar */}
+          {/* Compact interactive Song, Dance & Transport strip */}
           <div
-            className="px-4 py-3.5 border-b flex flex-wrap items-center justify-center gap-2.5"
-            style={{ backgroundColor: 'var(--surface-soft)', borderColor: 'var(--line)' }}
+            className="shrink-0 px-3 py-2.5 border-t flex flex-wrap items-center justify-center gap-2"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--line)' }}
           >
             <button
               type="button"
+              disabled={sceneIdx === 0}
+              onClick={() => playScene(activeFilm, Math.max(0, sceneIdx - 1), false)}
+              aria-label="Föregående scen"
+              className="w-10 h-10 rounded-full border flex items-center justify-center cursor-pointer disabled:opacity-35"
+              style={{ borderColor: 'var(--line)', color: 'var(--ink)' }}
+            >
+              <SkipBack className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleTogglePlay}
+              className="px-5 py-2.5 rounded-full text-sm font-bold text-[#fffcf6] flex items-center gap-1.5 cursor-pointer"
+              style={{ backgroundColor: 'var(--teal)' }}
+            >
+              {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              <span>{filmComplete ? 'Igen' : isPlaying ? 'Pausa' : 'Spela'}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={sceneIdx === activeFilm.scenes.length - 1}
+              onClick={() => playScene(activeFilm, Math.min(activeFilm.scenes.length - 1, sceneIdx + 1), false)}
+              aria-label="Nästa scen"
+              className="w-10 h-10 rounded-full border flex items-center justify-center cursor-pointer disabled:opacity-35"
+              style={{ borderColor: 'var(--line)', color: 'var(--ink)' }}
+            >
+              <SkipForward className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => playScene(activeFilm, 0, true)}
+              aria-label="Från början"
+              className="w-10 h-10 rounded-full border flex items-center justify-center cursor-pointer"
+              style={{ borderColor: 'var(--line)', color: 'var(--ink-muted)' }}
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
               onClick={() => setSingMode((s) => !s)}
-              className="px-4 py-2.5 rounded-2xl text-sm font-semibold flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
+              className="px-4 py-2 rounded-full text-sm font-bold flex items-center gap-1.5 cursor-pointer"
               style={{
-                backgroundColor: singMode ? 'var(--amber)' : 'var(--surface)',
+                backgroundColor: singMode ? 'var(--amber)' : 'var(--surface-soft)',
                 color: singMode ? '#fffcf6' : 'var(--ink)',
-                border: `1.5px solid ${singMode ? 'var(--amber)' : 'var(--line)'}`,
               }}
             >
               <Music className="w-4 h-4" />
-              <span>{singMode ? 'Stoppa melodi' : 'Spela melodi'}</span>
+              <span>{singMode ? 'Stoppa' : 'Melodi'}</span>
             </button>
 
             {actionPads.map((pad) => (
@@ -426,7 +462,7 @@ export function FilmsRoom({ settings, onFilmFinished, onBackHome }: FilmsRoomPro
                 key={pad.label}
                 type="button"
                 onClick={() => handleActionPad(pad)}
-                className="px-4 py-2.5 rounded-2xl text-sm font-bold text-[#fffcf6] cursor-pointer active:scale-95 transition-transform whitespace-nowrap"
+                className="px-3.5 py-2 rounded-full text-sm font-bold text-[#fffcf6] cursor-pointer active:scale-95 transition-transform whitespace-nowrap"
                 style={{ backgroundColor: pad.color }}
               >
                 {pad.label}
@@ -434,93 +470,11 @@ export function FilmsRoom({ settings, onFilmFinished, onBackHome }: FilmsRoomPro
             ))}
           </div>
 
-          {/* Subtitle & Controls */}
-          <div className="p-5 md:p-7 space-y-5">
-            <div className="space-y-1.5 text-center max-w-2xl mx-auto">
-              <div className="text-sm font-semibold" style={{ color: 'var(--ink-muted)' }}>
-                {activeFilm.title} · Scen {sceneIdx + 1} av {activeFilm.scenes.length}
-              </div>
-              <p
-                className="text-xl md:text-2xl font-semibold leading-snug min-h-[3.25rem]"
-                style={{ color: 'var(--ink)' }}
-              >
-                {currentScene.text}
-              </p>
-            </div>
-
-            <div className="flex items-center justify-center gap-2.5 max-w-md mx-auto">
-              {activeFilm.scenes.map((scene, idx) => (
-                <button
-                  key={scene.index}
-                  type="button"
-                  onClick={() => playScene(activeFilm, idx, isPlaying)}
-                  aria-label={`Hoppa till scen ${scene.index}`}
-                  className="flex-1 h-3 rounded-full cursor-pointer transition-colors"
-                  style={{
-                    backgroundColor:
-                      idx < sceneIdx
-                        ? 'var(--moss)'
-                        : idx === sceneIdx
-                        ? 'var(--teal)'
-                        : 'var(--surface-soft)',
-                  }}
-                />
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                disabled={sceneIdx === 0}
-                onClick={() => playScene(activeFilm, Math.max(0, sceneIdx - 1), false)}
-                className="px-4 py-3 rounded-2xl border text-sm font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-40 whitespace-nowrap"
-                style={{ borderColor: 'var(--line)', color: 'var(--ink)' }}
-              >
-                <SkipBack className="w-4 h-4" />
-                <span>Föregående</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleTogglePlay}
-                className="px-7 py-3.5 rounded-2xl text-base font-semibold text-[#fffcf6] flex items-center gap-2 cursor-pointer whitespace-nowrap"
-                style={{ backgroundColor: 'var(--teal)' }}
-              >
-                {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
-                <span>{filmComplete ? 'Spela igen' : isPlaying ? 'Pausa' : 'Spela'}</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={sceneIdx === activeFilm.scenes.length - 1}
-                onClick={() => playScene(activeFilm, Math.min(activeFilm.scenes.length - 1, sceneIdx + 1), false)}
-                className="px-4 py-3 rounded-2xl border text-sm font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-40 whitespace-nowrap"
-                style={{ borderColor: 'var(--line)', color: 'var(--ink)' }}
-              >
-                <span>Nästa</span>
-                <SkipForward className="w-4 h-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => playScene(activeFilm, 0, true)}
-                className="px-4 py-3 rounded-2xl border text-sm font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap"
-                style={{ borderColor: 'var(--line)', color: 'var(--ink-muted)' }}
-              >
-                <RotateCcw className="w-4 h-4" />
-                <span>Från början</span>
-              </button>
-            </div>
-
-            {filmComplete && (
-              <div
-                role="status"
-                className="max-w-lg mx-auto rounded-2xl p-4 text-center text-base font-semibold"
-                style={{ backgroundColor: 'var(--moss-soft)', color: 'var(--moss)' }}
-              >
-                Snipp snapp snut, nu var filmen slut! Ett biomärke sparades i Min bok.
-              </div>
-            )}
+          {/* Single-line crisp subtitle inside player */}
+          <div className="shrink-0 px-4 py-2 text-center" style={{ backgroundColor: 'var(--surface-soft)' }}>
+            <p className="text-sm sm:text-base font-semibold truncate" style={{ color: 'var(--ink)' }}>
+              {filmComplete ? 'Snipp snapp snut – nytt märke i Min bok!' : currentScene.text}
+            </p>
           </div>
         </section>
       </div>
@@ -602,17 +556,6 @@ export function FilmsRoom({ settings, onFilmFinished, onBackHome }: FilmsRoomPro
           </button>
         ))}
       </section>
-
-      <div className="pt-2">
-        <button
-          type="button"
-          onClick={onBackHome}
-          className="px-5 py-2.5 rounded-xl border text-sm font-semibold cursor-pointer"
-          style={{ borderColor: 'var(--line)', color: 'var(--ink-muted)' }}
-        >
-          Tillbaka till Bumos hus
-        </button>
-      </div>
     </div>
   );
 }

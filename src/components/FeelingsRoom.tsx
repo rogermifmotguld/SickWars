@@ -260,14 +260,6 @@ export function FeelingsRoom({ settings, onCompleteSet, onBackHome }: FeelingsRo
                   <RotateCcw className="w-4 h-4" />
                   <span>Fler sagor</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={onBackHome}
-                  className="px-6 py-3.5 rounded-2xl text-base font-semibold border cursor-pointer whitespace-nowrap"
-                  style={{ borderColor: 'var(--line)', color: 'var(--ink)' }}
-                >
-                  Tillbaka till Gläntan
-                </button>
               </div>
             </div>
           ) : (

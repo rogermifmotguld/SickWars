@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Home } from 'lucide-react';
+import { Maximize2, Minimize2 } from 'lucide-react';
 import { DragonHouseHome } from './components/DragonHouseHome';
 import { CountingRoom } from './components/CountingRoom';
 import { LettersRoom } from './components/LettersRoom';
@@ -7,18 +7,19 @@ import { FeelingsRoom } from './components/FeelingsRoom';
 import { FilmsRoom } from './components/FilmsRoom';
 import { CalmRoom } from './components/CalmRoom';
 import { StickerBook } from './components/StickerBook';
+import { RoomDoors } from './components/RoomDoors';
 import { ProgressState, RoomId, SensorySettings } from './types';
 import { STICKER_COLLECTION } from './data/content';
-import { playSoftNote, setAmbientForestSound, speakSwedish, stopSpeech } from './utils/audio';
+import { playDoorOpen, playSoftNote, setAmbientForestSound, speakSwedish, stopSpeech } from './utils/audio';
 
 const ROOM_GREETINGS: Record<RoomId, string> = {
-  home: 'Välkommen till Bumos hus. Tryck på ett rum!',
-  counting: 'Räkna i köket med Bumo. Tryck lugnt på sakerna.',
-  letters: 'Bokstäver i sagohörnan. Tryck på en bokstav för att lyssna.',
-  feelings: 'Känslor i myshörnan. Alla känslor får finnas.',
-  films: 'Skogsbiografen. Välj en film, sjung och dansa med!',
-  calm: 'Andas och vila vid stilla dammen.',
-  book: 'Min bok. Här finns alla dina naturmärken.',
+  home: 'Välkommen till Bumos hus.',
+  counting: 'Räkna med Bumo.',
+  letters: 'Bokstäver och ljud.',
+  feelings: 'Känslor och vänner.',
+  films: 'Skogsbiografen.',
+  calm: 'Andas och vila.',
+  book: 'Min bok.',
 };
 
 const SETTINGS_KEY = 'skogsglantan_settings_v1';
@@ -54,6 +55,7 @@ function loadFromStorage<T>(key: string, fallback: T): T {
 
 export function App() {
   const [room, setRoom] = useState<RoomId>('home');
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [settings, setSettings] = useState<SensorySettings>(() =>
     loadFromStorage(SETTINGS_KEY, DEFAULT_SETTINGS)
   );
@@ -61,7 +63,6 @@ export function App() {
     loadFromStorage(PROGRESS_KEY, DEFAULT_PROGRESS)
   );
 
-  // Sync preferences to localStorage and document root classes
   useEffect(() => {
     try {
       window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
@@ -73,7 +74,6 @@ export function App() {
     root.classList.toggle('reduce-motion', settings.reduceMotion);
   }, [settings]);
 
-  // Sync progress to localStorage
   useEffect(() => {
     try {
       window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
@@ -82,32 +82,38 @@ export function App() {
     }
   }, [progress]);
 
-  // Sync soft ambient forest rain
   useEffect(() => {
     setAmbientForestSound(settings.ambientRain, settings.ambientVolume);
-    return () => {
-      // keep ambient playing across rooms, only stops when unmounted or toggled off
-    };
   }, [settings.ambientRain, settings.ambientVolume]);
 
-  const handleSelectRoom = (next: RoomId) => {
-    const noteIndex: Record<RoomId, number> = {
-      home: 0,
-      counting: 1,
-      letters: 2,
-      feelings: 3,
-      films: 4,
-      calm: 5,
-      book: 6,
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
     };
-    playSoftNote(noteIndex[next], settings.soundEnabled, 0.08);
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const handleToggleFullscreen = () => {
+    try {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    } catch {
+      // ignore unsupported fullscreen API
+    }
+  };
+
+  const handleSelectRoom = (next: RoomId) => {
+    playDoorOpen(settings.soundEnabled);
     if (settings.voiceEnabled) {
       speakSwedish(ROOM_GREETINGS[next], true);
     } else {
       stopSpeech();
     }
     setRoom(next);
-    window.scrollTo({ top: 0, behavior: settings.reduceMotion ? 'auto' : 'smooth' });
   };
 
   const handleChangeSettings = (patch: Partial<SensorySettings>) => {
@@ -138,65 +144,48 @@ export function App() {
     speakSwedish('Nu är boken rensad och redo för nya märken.', settings.voiceEnabled);
   };
 
+  // HOME = pure full-screen interactive cutaway house (zero header/footer/text around it)
+  if (room === 'home') {
+    return (
+      <DragonHouseHome
+        onSelectRoom={handleSelectRoom}
+        settings={settings}
+        onChangeSettings={handleChangeSettings}
+        progress={progress}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={handleToggleFullscreen}
+      />
+    );
+  }
+
+  // ROOMS = full-screen stage + arched wooden doors at bottom to walk straight into another room
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: 'var(--canvas)' }}>
-      {/* Minimal house-first header (NO tab bar!) */}
-      <header
-        className="sticky top-0 z-30 border-b"
-        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--line)' }}
+    <div
+      className="h-[100dvh] w-screen flex flex-col overflow-hidden"
+      style={{ backgroundColor: 'var(--canvas)' }}
+    >
+      {/* Tiny floating fullscreen toggle in corner */}
+      <button
+        type="button"
+        onClick={handleToggleFullscreen}
+        aria-label={isFullscreen ? 'Avsluta helskärm' : 'Helskärm'}
+        className="fixed top-3 right-3 z-40 w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer shadow-sm"
+        style={{
+          backgroundColor: 'rgba(255, 252, 246, 0.85)',
+          borderColor: 'var(--line)',
+          color: 'var(--ink)',
+        }}
       >
-        <div className="max-w-6xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-4">
-          {room === 'home' ? (
-            <button
-              type="button"
-              onClick={() => handleSelectRoom('home')}
-              className="font-display text-2xl font-bold tracking-tight whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2"
-              style={{ color: 'var(--teal)' }}
-            >
-              <Home className="w-5 h-5" />
-              <span>Bumos hus</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => handleSelectRoom('home')}
-              className="px-4 py-2 rounded-xl border text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2"
-              style={{
-                backgroundColor: 'var(--surface-soft)',
-                borderColor: 'var(--line)',
-                color: 'var(--ink)',
-              }}
-            >
-              <Home className="w-4 h-4" />
-              <span>Tillbaka till huset</span>
-            </button>
-          )}
+        {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+      </button>
 
-          <button
-            type="button"
-            onClick={() => handleSelectRoom('book')}
-            className="px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums"
-            style={{
-              backgroundColor: room === 'book' ? 'var(--teal-hover)' : 'var(--teal)',
-              color: '#fffcf6',
-            }}
-          >
-            Min bok ({progress.stickers.length})
-          </button>
-        </div>
-      </header>
-
-      {/* Main Content Stage */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-8 py-5 md:py-7">
-        {room === 'home' && (
-          <DragonHouseHome
-            onSelectRoom={handleSelectRoom}
-            settings={settings}
-            onChangeSettings={handleChangeSettings}
-            progress={progress}
-          />
-        )}
-
+      {/* Full-screen room canvas with doorway zoom-in transition */}
+      <main
+        key={room}
+        className={`flex-1 w-full overflow-y-auto ${settings.reduceMotion ? '' : 'animate-door-enter'} ${
+          room === 'films' ? 'px-2 sm:px-4 pt-2 pb-1' : 'px-4 md:px-8 py-4 md:py-6 max-w-6xl mx-auto'
+        }`}
+      >
         {room === 'counting' && (
           <CountingRoom
             settings={settings}
@@ -247,10 +236,16 @@ export function App() {
         )}
       </main>
 
-      {/* Quiet minimal footer */}
-      <footer className="max-w-6xl w-full mx-auto px-5 md:px-8 py-6 border-t flex flex-wrap items-center justify-between gap-2 text-xs" style={{ borderColor: 'var(--line)', color: 'var(--ink-muted)' }}>
-        <span>Skogsgläntan · Byggd för lugn lek och nyfikenhet</span>
-        <span>Allt sparas lokalt på den här enheten</span>
+      {/* Bottom doorway strip: walk straight through another door to change rooms */}
+      <footer
+        className="shrink-0 border-t"
+        style={{ backgroundColor: 'rgba(255, 252, 246, 0.9)', borderColor: 'var(--line)' }}
+      >
+        <RoomDoors
+          currentRoom={room}
+          stickerCount={progress.stickers.length}
+          onWalkThroughDoor={handleSelectRoom}
+        />
       </footer>
     </div>
   );
