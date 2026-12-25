@@ -7,7 +7,16 @@ import { CalmRoom } from './components/CalmRoom';
 import { StickerBook } from './components/StickerBook';
 import { ProgressState, RoomId, SensorySettings } from './types';
 import { STICKER_COLLECTION } from './data/content';
-import { playSoftNote, setAmbientForestSound, stopSpeech } from './utils/audio';
+import { playSoftNote, setAmbientForestSound, speakSwedish, stopSpeech } from './utils/audio';
+
+const ROOM_GREETINGS: Record<RoomId, string> = {
+  home: 'Skogsgläntan. Välj ett rum i din egen takt.',
+  counting: 'Räkna med Bumo. Tryck lugnt på sakerna.',
+  letters: 'Bokstäver och ljud. Tryck på en bokstav för att lyssna.',
+  feelings: 'Känslor och vänner. Alla känslor får finnas.',
+  calm: 'Stilla dammen. Ta en lugn paus och andas sakta.',
+  book: 'Min bok. Här finns alla dina naturmärken.',
+};
 
 const SETTINGS_KEY = 'skogsglantan_settings_v1';
 const PROGRESS_KEY = 'skogsglantan_progress_v1';
@@ -87,6 +96,16 @@ export function App() {
 
   const handleSelectRoom = (next: RoomId) => {
     stopSpeech();
+    const noteIndex: Record<RoomId, number> = {
+      home: 0,
+      counting: 1,
+      letters: 2,
+      feelings: 3,
+      calm: 4,
+      book: 5,
+    };
+    playSoftNote(noteIndex[next], settings.soundEnabled, 0.08);
+    speakSwedish(ROOM_GREETINGS[next], settings.voiceEnabled);
     setRoom(next);
     window.scrollTo({ top: 0, behavior: settings.reduceMotion ? 'auto' : 'smooth' });
   };
@@ -114,7 +133,8 @@ export function App() {
 
   const handleResetProgress = () => {
     setProgress(DEFAULT_PROGRESS);
-    playSoftNote(0, settings.soundEnabled, 0.08);
+    playSoftNote(0, settings.soundEnabled, 0.075);
+    speakSwedish('Nu är boken rensad och redo för nya märken.', settings.voiceEnabled);
   };
 
   return (
@@ -242,6 +262,7 @@ export function App() {
         {room === 'book' && (
           <StickerBook
             progress={progress}
+            settings={settings}
             onResetProgress={handleResetProgress}
             onSelectRoom={handleSelectRoom}
           />

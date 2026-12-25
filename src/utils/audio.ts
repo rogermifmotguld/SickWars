@@ -1,7 +1,16 @@
-// Soft Web Audio API synthesizer + optional calm Swedish voice read-aloud.
-// Uses pentatonic intervals so every tap feels harmonious and never jarring.
+// Soft, slow Web Audio API synthesizer + calm Swedish voice read-aloud.
+// Uses lower warm pentatonic tones with slow fade-in and long gentle decay.
 
-const PENTATONIC_HZ = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+const PENTATONIC_HZ = [
+  196.0, // G3
+  220.0, // A3
+  261.63, // C4
+  293.66, // D4
+  329.63, // E4
+  392.0, // G4
+  440.0, // A4
+  523.25, // C5
+];
 
 let audioCtx: AudioContext | null = null;
 let rainNode: AudioBufferSourceNode | null = null;
@@ -10,7 +19,9 @@ let rainGain: GainNode | null = null;
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   if (!audioCtx) {
-    const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioContextClass =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioContextClass) return null;
     audioCtx = new AudioContextClass();
   }
@@ -20,7 +31,7 @@ function getAudioContext(): AudioContext | null {
   return audioCtx;
 }
 
-export function playSoftNote(index = 0, enabled = true, volume = 0.14): void {
+export function playSoftNote(index = 0, enabled = true, volume = 0.085): void {
   if (!enabled) return;
   const ctx = getAudioContext();
   if (!ctx) return;
@@ -29,20 +40,26 @@ export function playSoftNote(index = 0, enabled = true, volume = 0.14): void {
   const now = ctx.currentTime;
 
   const osc = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
   const gain = ctx.createGain();
 
   osc.type = 'sine';
   osc.frequency.setValueAtTime(freq, now);
 
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+  filter.type = 'lowpass';
+  filter.frequency.value = 900;
 
-  osc.connect(gain);
+  // Slow gentle attack and long peaceful fade-out
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(volume, now + 0.07);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.25);
+
+  osc.connect(filter);
+  filter.connect(gain);
   gain.connect(ctx.destination);
 
   osc.start(now);
-  osc.stop(now + 0.6);
+  osc.stop(now + 1.32);
 }
 
 export function playGentleTap(enabled = true): void {
@@ -52,35 +69,66 @@ export function playGentleTap(enabled = true): void {
 
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
   const gain = ctx.createGain();
 
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(220, now);
-  osc.frequency.exponentialRampToValueAtTime(160, now + 0.08);
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(185, now);
+  osc.frequency.exponentialRampToValueAtTime(138, now + 0.22);
+
+  filter.type = 'lowpass';
+  filter.frequency.value = 500;
 
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.07, now + 0.012);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+  gain.gain.linearRampToValueAtTime(0.055, now + 0.04);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
 
-  osc.connect(gain);
+  osc.connect(filter);
+  filter.connect(gain);
   gain.connect(ctx.destination);
 
   osc.start(now);
-  osc.stop(now + 0.14);
+  osc.stop(now + 0.38);
 }
 
 export function playSoftChord(enabled = true): void {
   if (!enabled) return;
-  const notes = [0, 2, 4, 5]; // C4, E4, G4, A4 — warm gentle chord
+  const notes = [0, 2, 4, 5]; // Warm calm G3–C4–E4–G4 spread slowly
   notes.forEach((n, i) => {
-    window.setTimeout(() => playSoftNote(n, enabled, 0.09), i * 110);
+    window.setTimeout(() => playSoftNote(n, enabled, 0.065), i * 260);
   });
 }
 
 export function playSoftRippleTone(enabled = true): void {
   if (!enabled) return;
-  const randomIdx = Math.floor(Math.random() * 6);
-  playSoftNote(randomIdx, enabled, 0.075);
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const idx = Math.floor(Math.random() * 5);
+  const freq = PENTATONIC_HZ[idx];
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, now);
+  osc.frequency.exponentialRampToValueAtTime(freq * 0.99, now + 1.4);
+
+  filter.type = 'lowpass';
+  filter.frequency.value = 720;
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.055, now + 0.12);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.55);
+
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(now);
+  osc.stop(now + 1.65);
 }
 
 export function setAmbientForestSound(active: boolean, volume: number): void {
@@ -95,7 +143,7 @@ export function setAmbientForestSound(active: boolean, volume: number): void {
       const now = ctx.currentTime;
       rainGain.gain.cancelScheduledValues(now);
       rainGain.gain.setValueAtTime(Math.max(rainGain.gain.value, 0.0001), now);
-      rainGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+      rainGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.8);
       const nodeToStop = rainNode;
       rainNode = null;
       rainGain = null;
@@ -105,21 +153,21 @@ export function setAmbientForestSound(active: boolean, volume: number): void {
         } catch {
           // ignore if already stopped
         }
-      }, 650);
+      }, 850);
     }
     return;
   }
 
-  const targetGain = Math.max(0.005, Math.min(0.14, volume * 0.12));
+  const targetGain = Math.max(0.005, Math.min(0.12, volume * 0.1));
 
   if (rainNode && rainGain) {
     const now = ctx.currentTime;
     rainGain.gain.cancelScheduledValues(now);
-    rainGain.gain.linearRampToValueAtTime(targetGain, now + 0.35);
+    rainGain.gain.linearRampToValueAtTime(targetGain, now + 0.5);
     return;
   }
 
-  // Create gentle pink-ish noise buffer for calm forest breeze/rain
+  // Gentle pink-ish noise buffer for calm forest breeze/rain
   const bufferSize = ctx.sampleRate * 3;
   const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
   const output = buffer.getChannelData(0);
@@ -143,11 +191,11 @@ export function setAmbientForestSound(active: boolean, volume: number): void {
 
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
-  filter.frequency.value = 620;
+  filter.frequency.value = 520;
 
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-  gain.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + 0.9);
+  gain.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + 1.2);
 
   source.connect(filter);
   filter.connect(gain);
@@ -190,21 +238,27 @@ export function stopSpeech(): void {
   }
 }
 
-export function speakSwedish(text: string, enabled = true, rate = 0.86): void {
+export function speakSwedish(text: string, enabled = true, rate = 0.78): void {
   if (!enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
-    window.speechSynthesis.cancel();
+    const synth = window.speechSynthesis;
+    if (synth.paused) {
+      synth.resume();
+    }
+    synth.cancel();
+
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'sv-SE';
     utterance.rate = rate;
-    utterance.pitch = 1.02;
+    utterance.pitch = 0.96;
+    utterance.volume = 0.92;
 
     const swedishVoice = findSwedishVoice();
     if (swedishVoice) {
       utterance.voice = swedishVoice;
     }
 
-    window.speechSynthesis.speak(utterance);
+    synth.speak(utterance);
   } catch {
     // ignore if browser blocks TTS
   }

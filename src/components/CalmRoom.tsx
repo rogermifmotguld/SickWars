@@ -46,6 +46,7 @@ export function CalmRoom({ settings, onChangeSettings, onCompleteBreathSet }: Ca
   const [calmImageFailed, setCalmImageFailed] = useState(false);
 
   const rippleIdRef = useRef(0);
+  const pondTapCountRef = useRef(0);
   const phaseStartRef = useRef<number>(Date.now());
   const voiceRef = useRef(settings.voiceEnabled);
   const soundRef = useRef(settings.soundEnabled);
@@ -59,7 +60,7 @@ export function CalmRoom({ settings, onChangeSettings, onCompleteBreathSet }: Ca
     if (!breathingActive) return;
 
     phaseStartRef.current = Date.now();
-    speakSwedish(PHASE_LABEL[phase], voiceRef.current, 0.8);
+    speakSwedish(PHASE_LABEL[phase], voiceRef.current, 0.74);
 
     const interval = window.setInterval(() => {
       const elapsed = Date.now() - phaseStartRef.current;
@@ -101,6 +102,7 @@ export function CalmRoom({ settings, onChangeSettings, onCompleteBreathSet }: Ca
   const handleToggleBreath = () => {
     if (breathingActive) {
       setBreathingActive(false);
+      speakSwedish('Vi pausar en stund.', settings.voiceEnabled, 0.76);
     } else {
       setPhase('in');
       setPhaseProgress(0);
@@ -113,18 +115,26 @@ export function CalmRoom({ settings, onChangeSettings, onCompleteBreathSet }: Ca
     setPhase('in');
     setPhaseProgress(0);
     setCompletedBreaths(0);
+    speakSwedish('Vi börjar om i lugn takt.', settings.voiceEnabled, 0.76);
   };
+
+  const POND_WHISPERS = ['Lugnt och stilla.', 'Mjuka ringar.', 'Skönt.', 'Andas sakta.'];
 
   const handlePondTap = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
     rippleIdRef.current += 1;
+    pondTapCountRef.current += 1;
     setRipples((prev) => [
       ...prev.slice(-8),
       { id: rippleIdRef.current, x, y, createdAt: Date.now() },
     ]);
     playSoftRippleTone(settings.soundEnabled);
+    if (!breathingActive && pondTapCountRef.current % 3 === 1) {
+      const phrase = POND_WHISPERS[Math.floor(pondTapCountRef.current / 3) % POND_WHISPERS.length];
+      speakSwedish(phrase, settings.voiceEnabled, 0.74);
+    }
   };
 
   // Scale breathing circle smoothly unless reduceMotion is enabled
@@ -149,7 +159,11 @@ export function CalmRoom({ settings, onChangeSettings, onCompleteBreathSet }: Ca
 
         <button
           type="button"
-          onClick={() => onChangeSettings({ ambientRain: !settings.ambientRain })}
+          onClick={() => {
+            const next = !settings.ambientRain;
+            onChangeSettings({ ambientRain: next });
+            speakSwedish(next ? 'Skogsbrus är nu på.' : 'Nu är det tyst i skogen.', settings.voiceEnabled, 0.76);
+          }}
           aria-pressed={settings.ambientRain}
           className="px-5 py-2.5 rounded-2xl border text-sm font-semibold flex items-center gap-2 self-start md:self-auto whitespace-nowrap cursor-pointer"
           style={{

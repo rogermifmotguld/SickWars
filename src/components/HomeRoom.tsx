@@ -137,10 +137,7 @@ export function HomeRoom({ onSelectRoom, settings, onChangeSettings, progress }:
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <button
               type="button"
-              onClick={() => {
-                playSoftNote(4, settings.soundEnabled, 0.1);
-                onSelectRoom('calm');
-              }}
+              onClick={() => onSelectRoom('calm')}
               className="px-6 py-3.5 rounded-2xl text-base font-semibold text-[#fffcf6] flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               style={{ backgroundColor: 'var(--teal)' }}
               onMouseEnter={(e) => {
@@ -193,14 +190,11 @@ export function HomeRoom({ onSelectRoom, settings, onChangeSettings, progress }:
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {ROOM_CARDS.map((card, idx) => (
+          {ROOM_CARDS.map((card) => (
             <button
               key={card.id}
               type="button"
-              onClick={() => {
-                playSoftNote(idx + 1, settings.soundEnabled, 0.1);
-                onSelectRoom(card.id);
-              }}
+              onClick={() => onSelectRoom(card.id)}
               className="group text-left rounded-3xl border overflow-hidden transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer flex flex-col"
               style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--line)' }}
             >

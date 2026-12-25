@@ -40,16 +40,21 @@ export function LettersRoom({ settings, onCompleteSet, onBackHome }: LettersRoom
 
   const handleSelectLetter = (item: LetterItem, index: number) => {
     setSelected(item);
-    playSoftNote(index % 8, settings.soundEnabled, 0.09);
+    playSoftNote(index % 8, settings.soundEnabled, 0.08);
     speakSwedish(`${item.soundCue}. ${item.sentence}`, settings.voiceEnabled);
   };
 
-  const resetGame = () => {
+  const resetGame = (announce = true) => {
+    const nextRound = buildLetterRound();
     setFinishedSet(false);
     setRoundIndex(0);
-    setRound(buildLetterRound());
+    setRound(nextRound);
     setFeedback({ kind: 'idle', text: '' });
     setNudgedLetter(null);
+    if (announce) {
+      playSoftNote(2, settings.soundEnabled, 0.08);
+      speakSwedish(`Hitta bokstaven ${nextRound.target.soundCue}.`, settings.voiceEnabled);
+    }
   };
 
   const handlePickLetter = (item: LetterItem) => {
@@ -80,10 +85,13 @@ export function LettersRoom({ settings, onCompleteSet, onBackHome }: LettersRoom
       playSoftChord(settings.soundEnabled);
       speakSwedish('Bra jobbat! Ett nytt björklöv finns nu i din bok.', settings.voiceEnabled);
     } else {
+      const nextRound = buildLetterRound(round.target.letter);
       setRoundIndex(roundIndex + 1);
-      setRound(buildLetterRound(round.target.letter));
+      setRound(nextRound);
       setFeedback({ kind: 'idle', text: '' });
       setNudgedLetter(null);
+      playSoftNote((roundIndex + 1) % 6, settings.soundEnabled, 0.08);
+      speakSwedish(`Hitta bokstaven ${nextRound.target.soundCue}.`, settings.voiceEnabled);
     }
   };
 
@@ -105,7 +113,11 @@ export function LettersRoom({ settings, onCompleteSet, onBackHome }: LettersRoom
         >
           <button
             type="button"
-            onClick={() => setMode('explore')}
+            onClick={() => {
+              setMode('explore');
+              playSoftNote(0, settings.soundEnabled, 0.08);
+              speakSwedish('Utforska alfabetet. Tryck på en bokstav.', settings.voiceEnabled);
+            }}
             className="px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             style={{
               backgroundColor: mode === 'explore' ? 'var(--surface)' : 'transparent',
@@ -118,7 +130,7 @@ export function LettersRoom({ settings, onCompleteSet, onBackHome }: LettersRoom
             type="button"
             onClick={() => {
               setMode('find');
-              resetGame();
+              resetGame(true);
             }}
             className="px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             style={{
@@ -217,7 +229,7 @@ export function LettersRoom({ settings, onCompleteSet, onBackHome }: LettersRoom
               <div className="flex flex-wrap justify-center gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={resetGame}
+                  onClick={() => resetGame(true)}
                   className="px-6 py-3.5 rounded-2xl text-base font-semibold text-[#fffcf6] flex items-center gap-2 cursor-pointer whitespace-nowrap"
                   style={{ backgroundColor: 'var(--teal)' }}
                 >

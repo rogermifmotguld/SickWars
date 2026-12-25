@@ -1,6 +1,7 @@
 import React from 'react';
 import { Volume2, VolumeX, MessageSquare, Eye, CloudRain, Sparkles } from 'lucide-react';
 import { SensorySettings } from '../types';
+import { playSoftNote, speakSwedish, stopSpeech } from '../utils/audio';
 
 interface SensoryBarProps {
   settings: SensorySettings;
@@ -53,7 +54,12 @@ export function SensoryBar({ settings, onChange }: SensoryBarProps) {
             settings.soundEnabled,
             'Mjuka ljud',
             settings.soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />,
-            () => onChange({ soundEnabled: !settings.soundEnabled }),
+            () => {
+              const next = !settings.soundEnabled;
+              onChange({ soundEnabled: next });
+              if (next) playSoftNote(2, true, 0.08);
+              speakSwedish(next ? 'Mjuka ljud är på.' : 'Mjuka ljud är av.', settings.voiceEnabled);
+            },
             settings.soundEnabled ? 'På' : 'Av'
           )}
 
@@ -61,7 +67,16 @@ export function SensoryBar({ settings, onChange }: SensoryBarProps) {
             settings.voiceEnabled,
             'Röstläsning',
             <MessageSquare className="w-4 h-4" />,
-            () => onChange({ voiceEnabled: !settings.voiceEnabled }),
+            () => {
+              const next = !settings.voiceEnabled;
+              onChange({ voiceEnabled: next });
+              playSoftNote(3, settings.soundEnabled, 0.08);
+              if (next) {
+                speakSwedish('Röstläsning är nu på. Jag pratar lugnt med dig.', true);
+              } else {
+                stopSpeech();
+              }
+            },
             settings.voiceEnabled ? 'På' : 'Av'
           )}
 
@@ -69,7 +84,12 @@ export function SensoryBar({ settings, onChange }: SensoryBarProps) {
             settings.reduceMotion,
             'Lugn rörelse',
             <Sparkles className="w-4 h-4" />,
-            () => onChange({ reduceMotion: !settings.reduceMotion }),
+            () => {
+              const next = !settings.reduceMotion;
+              onChange({ reduceMotion: next });
+              playSoftNote(1, settings.soundEnabled, 0.08);
+              speakSwedish(next ? 'Lugn rörelse är på.' : 'Lugn rörelse är av.', settings.voiceEnabled);
+            },
             settings.reduceMotion ? 'På' : 'Av'
           )}
 
@@ -77,7 +97,12 @@ export function SensoryBar({ settings, onChange }: SensoryBarProps) {
             settings.calmColors,
             'Stilla färger',
             <Eye className="w-4 h-4" />,
-            () => onChange({ calmColors: !settings.calmColors }),
+            () => {
+              const next = !settings.calmColors;
+              onChange({ calmColors: next });
+              playSoftNote(0, settings.soundEnabled, 0.08);
+              speakSwedish(next ? 'Stilla färger är på.' : 'Vanliga mjuka färger är på.', settings.voiceEnabled);
+            },
             settings.calmColors ? 'På' : 'Av'
           )}
 
@@ -85,7 +110,12 @@ export function SensoryBar({ settings, onChange }: SensoryBarProps) {
             settings.ambientRain,
             'Skogsbrus',
             <CloudRain className="w-4 h-4" />,
-            () => onChange({ ambientRain: !settings.ambientRain }),
+            () => {
+              const next = !settings.ambientRain;
+              onChange({ ambientRain: next });
+              playSoftNote(4, settings.soundEnabled, 0.08);
+              speakSwedish(next ? 'Skogsbrus är nu på.' : 'Nu är det tyst i skogen.', settings.voiceEnabled);
+            },
             settings.ambientRain ? 'På' : 'Av'
           )}
         </div>

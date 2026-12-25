@@ -64,26 +64,45 @@ export function CountingRoom({ settings, onCompleteSet, onBackHome }: CountingRo
     return `Räkna i lugn takt. Hur många ${meta.plural} finns på brickan?`;
   }, [mode, allTapped, meta]);
 
-  const startNextRound = (nextIdx: number, nextMax = maxNum) => {
+  const startNextRound = (nextIdx: number, nextMax = maxNum, announce = false, nextMode: Mode = mode) => {
+    const nextData = buildRound(nextIdx, nextMax);
+    const nextMeta = ITEM_META[nextData.item];
     setRoundIndex(nextIdx);
-    setRoundData(buildRound(nextIdx, nextMax));
+    setRoundData(nextData);
     setCountedIndices([]);
     setFeedback({ kind: 'idle', text: '' });
     setNudgedOption(null);
+    if (announce) {
+      playSoftNote(nextIdx % 6, settings.soundEnabled, 0.08);
+      const prompt =
+        nextMode === 'tap'
+          ? `Tryck på varje ${nextMeta.singular} för att räkna tillsammans.`
+          : `Räkna i lugn takt. Hur många ${nextMeta.plural} finns på brickan?`;
+      speakSwedish(prompt, settings.voiceEnabled);
+    }
   };
 
-  const resetSet = (nextMax = maxNum) => {
+  const resetSet = (nextMax = maxNum, announce = false, nextMode: Mode = mode) => {
     setFinishedSet(false);
-    startNextRound(0, nextMax);
+    startNextRound(0, nextMax, announce, nextMode);
   };
 
   const handleTapItem = (idx: number) => {
-    if (countedIndices.includes(idx)) return;
+    if (countedIndices.includes(idx)) {
+      const order = countedIndices.indexOf(idx) + 1;
+      playSoftNote(order - 1, settings.soundEnabled, 0.065);
+      speakSwedish(SWEDISH_NUMBERS[order] || String(order), settings.voiceEnabled, 0.78);
+      return;
+    }
     const next = [...countedIndices, idx];
     setCountedIndices(next);
     const numWord = SWEDISH_NUMBERS[next.length] || String(next.length);
-    playSoftNote(next.length - 1, settings.soundEnabled, 0.12);
-    speakSwedish(numWord, settings.voiceEnabled, 0.9);
+    playSoftNote(next.length - 1, settings.soundEnabled, 0.085);
+    if (next.length === roundData.target) {
+      speakSwedish(`${numWord}! Hur många ${meta.plural} räknade vi?`, settings.voiceEnabled, 0.78);
+    } else {
+      speakSwedish(numWord, settings.voiceEnabled, 0.78);
+    }
   };
 
   const handlePickOption = (value: number) => {
@@ -100,6 +119,7 @@ export function CountingRoom({ settings, onCompleteSet, onBackHome }: CountingRo
       playGentleTap(settings.soundEnabled);
       setNudgedOption(value);
       window.setTimeout(() => setNudgedOption(null), 320);
+      const word = SWEDISH_NUMBERS[value] || String(value);
       setFeedback({
         kind: 'hint',
         text:
@@ -107,7 +127,12 @@ export function CountingRoom({ settings, onCompleteSet, onBackHome }: CountingRo
             ? 'Det finns lite fler. Räkna lugnt en gång till.'
             : 'Det är lite färre än så. Räkna lugnt en gång till.',
       });
-      speakSwedish('Försök en gång till, vi räknar i lugn takt.', settings.voiceEnabled);
+      speakSwedish(
+        `Det var ${word}. ${
+          value < roundData.target ? 'Det finns lite fler.' : 'Det är lite färre.'
+        } Vi provar igen i lugn takt.`,
+        settings.voiceEnabled
+      );
     }
   };
 
@@ -118,7 +143,7 @@ export function CountingRoom({ settings, onCompleteSet, onBackHome }: CountingRo
       playSoftChord(settings.soundEnabled);
       speakSwedish('Bra jobbat! Du har samlat ett fint naturmärke i din bok.', settings.voiceEnabled);
     } else {
-      startNextRound(roundIndex + 1);
+      startNextRound(roundIndex + 1, maxNum, true, mode);
     }
   };
 
@@ -144,7 +169,7 @@ export function CountingRoom({ settings, onCompleteSet, onBackHome }: CountingRo
               type="button"
               onClick={() => {
                 setMode('tap');
-                resetSet();
+                resetSet(maxNum, true, 'tap');
               }}
               className="px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               style={{
@@ -158,7 +183,7 @@ export function CountingRoom({ settings, onCompleteSet, onBackHome }: CountingRo
               type="button"
               onClick={() => {
                 setMode('find');
-                resetSet();
+                resetSet(maxNum, true, 'find');
               }}
               className="px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               style={{
@@ -178,7 +203,7 @@ export function CountingRoom({ settings, onCompleteSet, onBackHome }: CountingRo
               type="button"
               onClick={() => {
                 setMaxNum(5);
-                resetSet(5);
+                resetSet(5, true, mode);
               }}
               className="px-3.5 py-2 rounded-lg text-sm font-semibold tabular-nums whitespace-nowrap shrink-0 cursor-pointer"
               style={{
@@ -192,7 +217,7 @@ export function CountingRoom({ settings, onCompleteSet, onBackHome }: CountingRo
               type="button"
               onClick={() => {
                 setMaxNum(10);
-                resetSet(10);
+                resetSet(10, true, mode);
               }}
               className="px-3.5 py-2 rounded-lg text-sm font-semibold tabular-nums whitespace-nowrap shrink-0 cursor-pointer"
               style={{
@@ -228,7 +253,7 @@ export function CountingRoom({ settings, onCompleteSet, onBackHome }: CountingRo
             <div className="flex flex-wrap justify-center gap-3 pt-2">
               <button
                 type="button"
-                onClick={() => resetSet()}
+                onClick={() => resetSet(maxNum, true, mode)}
                 className="px-6 py-3.5 rounded-2xl text-base font-semibold text-[#fffcf6] flex items-center gap-2 cursor-pointer whitespace-nowrap"
                 style={{ backgroundColor: 'var(--teal)' }}
               >

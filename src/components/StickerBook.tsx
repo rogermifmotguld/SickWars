@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { ProgressState, RoomId } from '../types';
+import { ProgressState, RoomId, SensorySettings } from '../types';
 import { STICKER_COLLECTION } from '../data/content';
 import { StickerGlyph } from './StoryIcons';
+import { playSoftNote, speakSwedish } from '../utils/audio';
 
 interface StickerBookProps {
   progress: ProgressState;
+  settings: SensorySettings;
   onResetProgress: () => void;
   onSelectRoom: (room: RoomId) => void;
 }
 
-export function StickerBook({ progress, onResetProgress, onSelectRoom }: StickerBookProps) {
+export function StickerBook({ progress, settings, onResetProgress, onSelectRoom }: StickerBookProps) {
   const [confirmReset, setConfirmReset] = useState(false);
 
   return (
@@ -61,16 +63,26 @@ export function StickerBook({ progress, onResetProgress, onSelectRoom }: Sticker
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--line)' }}
       >
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5">
-          {STICKER_COLLECTION.map((sticker) => {
+          {STICKER_COLLECTION.map((sticker, idx) => {
             const unlocked = progress.stickers.includes(sticker.id);
             return (
-              <div
+              <button
                 key={sticker.id}
-                className="rounded-2xl border p-5 flex flex-col items-center text-center gap-2.5"
+                type="button"
+                onClick={() => {
+                  playSoftNote(idx % 7, settings.soundEnabled, 0.075);
+                  speakSwedish(
+                    unlocked
+                      ? `${sticker.title}. Det märket har du samlat i ${sticker.roomLabel}.`
+                      : `${sticker.title}. Det här märket väntar i ${sticker.roomLabel}.`,
+                    settings.voiceEnabled
+                  );
+                }}
+                className="rounded-2xl border p-5 flex flex-col items-center text-center gap-2.5 cursor-pointer transition-transform duration-150 hover:-translate-y-0.5"
                 style={{
                   backgroundColor: unlocked ? 'var(--canvas)' : 'var(--surface-soft)',
                   borderColor: unlocked ? 'var(--amber)' : 'var(--line)',
-                  opacity: unlocked ? 1 : 0.62,
+                  opacity: unlocked ? 1 : 0.72,
                 }}
               >
                 <div className={unlocked ? '' : 'grayscale opacity-45'}>
@@ -82,7 +94,7 @@ export function StickerBook({ progress, onResetProgress, onSelectRoom }: Sticker
                 <div className="text-xs" style={{ color: 'var(--ink-muted)' }}>
                   {sticker.roomLabel} · {unlocked ? 'Samlad' : 'Väntar'}
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -99,7 +111,10 @@ export function StickerBook({ progress, onResetProgress, onSelectRoom }: Sticker
           {!confirmReset ? (
             <button
               type="button"
-              onClick={() => setConfirmReset(true)}
+              onClick={() => {
+                setConfirmReset(true);
+                speakSwedish('Vill du rensa boken och börja om?', settings.voiceEnabled);
+              }}
               className="px-4 py-2 rounded-xl border text-sm font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap"
               style={{ borderColor: 'var(--line)', color: 'var(--ink-muted)' }}
             >
@@ -121,7 +136,10 @@ export function StickerBook({ progress, onResetProgress, onSelectRoom }: Sticker
               </button>
               <button
                 type="button"
-                onClick={() => setConfirmReset(false)}
+                onClick={() => {
+                  setConfirmReset(false);
+                  speakSwedish('Vi behåller alla dina märken.', settings.voiceEnabled);
+                }}
                 className="px-4 py-2 rounded-xl border text-sm font-semibold cursor-pointer whitespace-nowrap"
                 style={{ borderColor: 'var(--line)', color: 'var(--ink)' }}
               >

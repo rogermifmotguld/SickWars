@@ -29,15 +29,20 @@ export function FeelingsRoom({ settings, onCompleteSet, onBackHome }: FeelingsRo
 
   const handleSelectEmotion = (emotion: EmotionItem, idx: number) => {
     setSelected(emotion);
-    playSoftNote(idx, settings.soundEnabled, 0.09);
+    playSoftNote(idx, settings.soundEnabled, 0.08);
     speakSwedish(`${emotion.label}. ${emotion.bodyCue} ${emotion.calmTip}`, settings.voiceEnabled);
   };
 
-  const resetStories = () => {
+  const resetStories = (announce = true) => {
+    const first = EMOTION_SCENARIOS[0];
     setFinishedSet(false);
     setScenarioIdx(0);
     setFeedback({ kind: 'idle', text: '' });
     setNudgedId(null);
+    if (announce) {
+      playSoftNote(2, settings.soundEnabled, 0.08);
+      speakSwedish(`${first.story} ${first.question}`, settings.voiceEnabled);
+    }
   };
 
   const handlePickAnswer = (id: EmotionId) => {
@@ -55,7 +60,7 @@ export function FeelingsRoom({ settings, onCompleteSet, onBackHome }: FeelingsRo
         kind: 'hint',
         text: `Bra gissat på ${picked?.label.toLowerCase()}. Prova att känna efter en gång till.`,
       });
-      speakSwedish('Bra gissat. Prova en gång till.', settings.voiceEnabled);
+      speakSwedish(`Det där är ${picked?.label}. Prova att känna efter en gång till.`, settings.voiceEnabled);
     }
   };
 
@@ -66,9 +71,13 @@ export function FeelingsRoom({ settings, onCompleteSet, onBackHome }: FeelingsRo
       playSoftChord(settings.soundEnabled);
       speakSwedish('Så fint att du tänkte efter. Ett varmt hjärta finns nu i din bok.', settings.voiceEnabled);
     } else {
-      setScenarioIdx((i) => i + 1);
+      const nextIdx = scenarioIdx + 1;
+      const nextScenario = EMOTION_SCENARIOS[nextIdx % EMOTION_SCENARIOS.length];
+      setScenarioIdx(nextIdx);
       setFeedback({ kind: 'idle', text: '' });
       setNudgedId(null);
+      playSoftNote(nextIdx % 6, settings.soundEnabled, 0.08);
+      speakSwedish(`${nextScenario.story} ${nextScenario.question}`, settings.voiceEnabled);
     }
   };
 
@@ -92,7 +101,11 @@ export function FeelingsRoom({ settings, onCompleteSet, onBackHome }: FeelingsRo
         >
           <button
             type="button"
-            onClick={() => setMode('explore')}
+            onClick={() => {
+              setMode('explore');
+              playSoftNote(0, settings.soundEnabled, 0.08);
+              speakSwedish('Utforska känslor. Tryck på ett ansikte för att lyssna.', settings.voiceEnabled);
+            }}
             className="px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             style={{
               backgroundColor: mode === 'explore' ? 'var(--surface)' : 'transparent',
@@ -105,7 +118,7 @@ export function FeelingsRoom({ settings, onCompleteSet, onBackHome }: FeelingsRo
             type="button"
             onClick={() => {
               setMode('story');
-              resetStories();
+              resetStories(true);
             }}
             className="px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             style={{
@@ -226,9 +239,13 @@ export function FeelingsRoom({ settings, onCompleteSet, onBackHome }: FeelingsRo
                 <button
                   type="button"
                   onClick={() => {
+                    const nextIdx = (scenarioIdx + 1) % EMOTION_SCENARIOS.length;
+                    const nextScenario = EMOTION_SCENARIOS[nextIdx];
                     setFinishedSet(false);
-                    setScenarioIdx((i) => (i + 1) % EMOTION_SCENARIOS.length);
+                    setScenarioIdx(nextIdx);
                     setFeedback({ kind: 'idle', text: '' });
+                    playSoftNote(nextIdx % 6, settings.soundEnabled, 0.08);
+                    speakSwedish(`${nextScenario.story} ${nextScenario.question}`, settings.voiceEnabled);
                   }}
                   className="px-6 py-3.5 rounded-2xl text-base font-semibold text-[#fffcf6] flex items-center gap-2 cursor-pointer whitespace-nowrap"
                   style={{ backgroundColor: 'var(--teal)' }}
